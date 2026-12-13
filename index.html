@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>أوضة المذاكرة | Virtual Study Room</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            cairo: ['Cairo', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Google Font: Cairo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-main: #f4f7fb;
+      --bg-card: #ffffff;
+      --bg-surface: #eef2f7;
+      --bg-input: #f8fafc;
+      --border-main: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --timer-track: #e2e8f0;
+      --card-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 4px 10px -4px rgba(15, 23, 42, 0.04);
+    }
+
+    html.dark {
+      --bg-main: #0b1120;
+      --bg-card: #131c31;
+      --bg-surface: #0f172a;
+      --bg-input: #0b1120;
+      --border-main: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --timer-track: #1e293b;
+      --card-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.45);
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .theme-card {
+      background-color: var(--bg-card);
+      border-color: var(--border-main);
+      box-shadow: var(--card-shadow);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .theme-surface {
+      background-color: var(--bg-surface);
+      border-color: var(--border-main);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .theme-input {
+      background-color: var(--bg-input);
+      border-color: var(--border-main);
+      color: var(--text-main);
+      transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+    }
+
+    .theme-muted {
+      color: var(--text-muted);
+    }
+
+    /* Timer Ring Smooth Transition */
+    #timer-progress-ring {
+      transition: stroke-dashoffset 0.8s linear, stroke 0.3s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+
+    /* Floating Reaction Animation */
+    @keyframes floatUp {
+      0% {
+        opacity: 1;
+        transform: translateY(0) scale(0.9);
+      }
+      50% {
+        opacity: 1;
+        transform: translateY(-45px) scale(1.25);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-95px) scale(1);
+      }
+    }
+    .animate-float-up {
+      animation: floatUp 1.5s ease-out forwards;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-main);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+    html.dark ::-webkit-scrollbar-thumb {
+      background: #334155;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 left-4 right-4 sm:right-auto sm:w-80 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Floating Reactions Container -->
+  <div id="floating-reactions" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-40 pointer-events-none flex gap-2"></div>
+
+  <!-- ==================== 1. QUICK ENTRY SCREEN ==================== -->
+  <section id="entry-screen" class="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+    <!-- Theme Toggle Button (Entry Screen) -->
+    <button onclick="toggleTheme()" type="button" title="تبديل الوضع الفاتح / الغامق"
+      class="fixed top-4 left-4 z-20 px-3.5 py-2 rounded-xl theme-card border text-sm font-bold flex items-center gap-1.5 transition hover:scale-105 active:scale-95">
+      <span class="theme-icon">☀️</span>
+      <span class="theme-label hidden sm:inline text-xs">الوضع الفاتح</span>
+    </button>
+
+    <!-- Soft Decorative Blobs -->
+    <div class="absolute -top-24 -right-24 w-72 h-72 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-24 -left-24 w-72 h-72 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div class="w-full max-w-lg theme-card border rounded-3xl p-6 sm:p-8 relative z-10">
+      <!-- Brand Header -->
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-3xl shadow-lg shadow-indigo-500/25 mb-3">
+          📚
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-black tracking-tight">أوضة المذاكرة</h1>
+        <div class="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 text-xs font-bold">
+          <span>📐</span>
+          <span>تانية تربية • عام رياضيات (الترم الأول)</span>
+        </div>
+        <p class="theme-muted text-xs mt-1.5">ترابيزة واحدة، تايمر واحد، وتركيز أعلى قبل الفاينال</p>
+      </div>
+
+      <!-- User Profile Inputs -->
+      <div class="space-y-4">
+        <div>
+          <label for="input-name" class="block text-xs font-bold mb-1.5 theme-muted">اسمك إيه يا دحيح؟</label>
+          <input id="input-name" type="text" maxlength="20" placeholder="مثلاً: أحمد أو سارة..."
+            class="w-full px-4 py-3 rounded-xl theme-input border focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-semibold" />
+        </div>
+
+        <div>
+          <label for="input-subject-select" class="block text-xs font-bold mb-1.5 theme-muted">هتذاكر مادة إيه من الجدول؟</label>
+          <select id="input-subject-select"
+            class="w-full px-4 py-3 rounded-xl theme-input border focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-semibold">
+          </select>
+          <input id="input-subject" type="text" maxlength="35" placeholder="ملاحظة إضافية (مثلاً: شابتر 2 أو حل شيت) - اختياري"
+            class="w-full mt-2 px-4 py-2.5 rounded-xl theme-input border focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs" />
+        </div>
+
+        <!-- Avatar Picker -->
+        <div>
+          <label class="block text-xs font-bold mb-1.5 theme-muted">اختار شخصيتك</label>
+          <div id="avatar-picker" class="grid grid-cols-6 gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Batch Preset Rooms -->
+      <div class="mt-5">
+        <label class="block text-xs font-bold mb-2 theme-muted">🏛️ غرف الدفعة الجاهزة (دخول فوري)</label>
+        <div id="preset-rooms-grid" class="grid grid-cols-2 gap-2"></div>
+      </div>
+
+      <!-- Room Actions -->
+      <div class="mt-5 space-y-3">
+        <button onclick="createNewRoom()" type="button"
+          class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold text-sm shadow-lg shadow-indigo-600/25 transition active:scale-[0.99] flex items-center justify-center gap-2">
+          <span>✨</span>
+          <span>إنشاء غرفة مذاكرة خاصة</span>
+        </button>
+
+        <!-- Join Existing Room -->
+        <div class="flex gap-2">
+          <input id="input-room-code" type="text" maxlength="10" placeholder="كود الغرفة (مثلاً: MOD-01)"
+            class="flex-1 px-4 py-3 rounded-xl theme-input border focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm uppercase tracking-wider font-mono" />
+          <button onclick="joinExistingRoom()" type="button"
+            class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition active:scale-95 shrink-0">
+            انضمام
+          </button>
+        </div>
+
+        <!-- View Exam Schedule Button on Entry Screen -->
+        <button onclick="openScheduleModal()" type="button"
+          class="w-full py-2.5 px-4 rounded-xl theme-surface border hover:border-amber-500/60 font-bold text-xs transition flex items-center justify-center gap-2">
+          <span>📅</span>
+          <span>عرض جدول امتحانات تانية عام رياضيات (2026 - 2027)</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. STUDY ROOM SCREEN ==================== -->
+  <section id="room-screen" class="hidden min-h-screen flex flex-col">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 theme-card border-b px-4 py-3 backdrop-blur-md">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <!-- Room Identity -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-xl shadow-md">
+            📚
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 id="room-title" class="font-extrabold text-base sm:text-lg leading-tight">غرفة الزنقة 🔥</h2>
+              <span id="room-code-badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-500 dark:text-indigo-300 border border-indigo-500/20">
+                STU-000
+              </span>
+            </div>
+            <p id="room-subtitle" class="text-xs theme-muted flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
+              <span id="online-count">4 متصلين الآن</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Header Controls -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <!-- Theme Toggle -->
+          <button onclick="toggleTheme()" type="button" title="تبديل الوضع الفاتح / الغامق"
+            class="px-3 py-2 rounded-xl theme-surface border text-sm font-bold flex items-center gap-1.5 transition hover:scale-105 active:scale-95">
+            <span class="theme-icon">☀️</span>
+          </button>
+
+          <!-- Ambient Sound Selector -->
+          <div class="flex items-center gap-1 theme-surface border rounded-xl p-1">
+            <button onclick="setAmbientSound('off')" id="sound-off" type="button" title="صامت"
+              class="sound-btn px-2.5 py-1 rounded-lg text-xs font-bold transition bg-indigo-600 text-white">
+              🔇
+            </button>
+            <button onclick="setAmbientSound('rain')" id="sound-rain" type="button" title="صوت مطر هادئ"
+              class="sound-btn px-2.5 py-1 rounded-lg text-xs font-bold transition theme-muted hover:text-indigo-500">
+              🌧️ مطر
+            </button>
+            <button onclick="setAmbientSound('focus')" id="sound-focus" type="button" title="موجات تركيز"
+              class="sound-btn px-2.5 py-1 rounded-lg text-xs font-bold transition theme-muted hover:text-indigo-500">
+              🎧 تركيز
+            </button>
+          </div>
+
+          <!-- Copy Invite Link -->
+          <button onclick="copyInviteLink()" type="button"
+            class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold transition active:scale-95 flex items-center gap-1.5 shadow-sm">
+            <span>🔗</span>
+            <span>نسخ الدعوة</span>
+          </button>
+
+          <!-- Leave Room -->
+          <button onclick="leaveRoom()" type="button" title="مغادرة الغرفة"
+            class="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-xs sm:text-sm font-bold transition active:scale-95">
+            خروج
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Exam Countdown Banner -->
+    <div id="exam-countdown-banner" class="max-w-7xl w-full mx-auto px-4 pt-4">
+      <div class="theme-card border rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-l from-indigo-500/10 via-transparent to-amber-500/10">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/25 flex items-center justify-center text-xl shrink-0">
+            ⏳
+          </div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold theme-muted">أقرب امتحان (عام رياضيات):</span>
+              <span id="next-exam-name" class="text-sm font-black text-indigo-600 dark:text-indigo-300">معادلات تفاضلية</span>
+            </div>
+            <p id="next-exam-meta" class="text-[11px] theme-muted mt-0.5">الأحد 2026/12/20 • من 9:00 إلى 10:00 ص</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <div id="next-exam-timer" class="px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/20 text-xs font-extrabold font-mono">
+            جاري الحساب...
+          </div>
+          <button onclick="openScheduleModal()" type="button"
+            class="px-3.5 py-1.5 rounded-xl theme-surface border hover:border-indigo-500 text-xs font-bold transition active:scale-95 flex items-center gap-1.5">
+            <span>📅</span>
+            <span>الجدول كامل</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Room Grid -->
+    <main class="max-w-7xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1">
+
+      <!-- Left / Center Area (Timer + Study Table) -->
+      <div class="lg:col-span-8 flex flex-col gap-5">
+
+        <!-- Pomodoro Synchronized Timer Card -->
+        <div class="theme-card border rounded-3xl p-5 sm:p-6">
+          <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+
+            <!-- Circular Timer SVG -->
+            <div class="relative w-52 h-52 sm:w-60 sm:h-60 flex items-center justify-center shrink-0">
+              <svg class="w-full h-full" viewBox="0 0 220 220">
+                <circle cx="110" cy="110" r="96" fill="none" stroke="var(--timer-track)" stroke-width="11" />
+                <circle id="timer-progress-ring" cx="110" cy="110" r="96" fill="none" stroke="#6366f1" stroke-width="11"
+                  stroke-linecap="round" stroke-dasharray="603.19" stroke-dashoffset="0" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span id="phase-badge" class="px-3 py-0.5 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 mb-1">
+                  📖 وقت المذاكرة
+                </span>
+                <div id="timer-display" class="text-4xl sm:text-5xl font-black tracking-wider font-mono">
+                  25:00
+                </div>
+                <span id="timer-status-text" class="text-xs theme-muted mt-1">جاهز للبدء</span>
+              </div>
+            </div>
+
+            <!-- Timer Controls & Presets -->
+            <div class="flex-1 w-full flex flex-col items-center md:items-start text-center md:text-right gap-4">
+              <div>
+                <h3 class="text-lg font-extrabold">التايمر الجماعي المتزامن</h3>
+                <p class="text-xs theme-muted mt-0.5">
+                  التايمر شغال للكل في نفس اللحظة. الشات بيتقفل تلقائي وقت المذاكرة عشان التركيز!
+                </p>
+              </div>
+
+              <!-- Presets -->
+              <div class="flex flex-wrap justify-center md:justify-start gap-2 w-full">
+                <button onclick="setTimerPreset(25, 5, this)" type="button"
+                  class="preset-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition bg-indigo-600 text-white border-indigo-600">
+                  25 / 5 بومودورو
+                </button>
+                <button onclick="setTimerPreset(50, 10, this)" type="button"
+                  class="preset-btn px-3 py-1.5 rounded-xl text-xs font-bold border theme-surface transition hover:border-indigo-500">
+                  50 / 10 عميق
+                </button>
+                <button onclick="setTimerPreset(15, 3, this)" type="button"
+                  class="preset-btn px-3 py-1.5 rounded-xl text-xs font-bold border theme-surface transition hover:border-indigo-500">
+                  15 / 3 سريع
+                </button>
+                <button onclick="setTimerPreset(1, 1, this)" type="button"
+                  class="preset-btn px-3 py-1.5 rounded-xl text-xs font-bold border theme-surface transition hover:border-amber-500">
+                  ⚡ 1 دقيقة تجربة
+                </button>
+              </div>
+
+              <!-- Action Buttons -->
+              <div class="flex flex-wrap justify-center md:justify-start gap-2.5 w-full pt-1">
+                <button id="btn-toggle-timer" onclick="toggleTimer()" type="button"
+                  class="flex-1 sm:flex-none px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold text-sm shadow-lg shadow-indigo-600/25 transition active:scale-95 flex items-center justify-center gap-2">
+                  <span id="btn-toggle-icon">▶️</span>
+                  <span id="btn-toggle-text">ابدأ المذاكرة</span>
+                </button>
+
+                <button onclick="switchPhaseManually()" type="button"
+                  class="px-4 py-3 rounded-xl theme-surface border hover:border-amber-500/60 font-bold text-sm transition active:scale-95">
+                  ☕ تبديل لبريك
+                </button>
+
+                <button onclick="resetTimer()" type="button" title="إعادة ضبط التايمر"
+                  class="px-4 py-3 rounded-xl theme-surface border hover:border-rose-500/60 font-bold text-sm transition active:scale-95">
+                  🔄
+                </button>
+              </div>
+
+              <!-- Focus Mode Indicator -->
+              <div class="w-full px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs flex items-center justify-between gap-2">
+                <span class="font-bold text-emerald-700 dark:text-emerald-300">🛡️ كاشف التشتت مفعّل</span>
+                <span class="theme-muted hidden sm:inline">لو خرجت من الصفحة وقت المذاكرة صحابك هيعرفوا 👀</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Study Table (Members Grid) -->
+        <div class="theme-card border rounded-3xl p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 class="text-lg font-extrabold flex items-center gap-2">
+                <span>🪑</span>
+                <span>ترابيزة المذاكرة</span>
+              </h3>
+              <p class="text-xs theme-muted">كل اللي قاعدين معاك على الترابيزة ومادتهم ورتبتهم دلوقتي</p>
+            </div>
+
+            <!-- Quick Edit My Current Subject (Schedule Dropdown) -->
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+              <select id="quick-subject-select"
+                class="flex-1 sm:w-52 px-3 py-2 rounded-xl theme-input border text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              </select>
+              <button onclick="updateMySubject()" type="button"
+                class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition active:scale-95 shrink-0">
+                تحديث
+              </button>
+            </div>
+          </div>
+
+          <!-- Members Cards Container -->
+          <div id="members-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+        </div>
+
+      </div>
+
+      <!-- Right Sidebar (Goals, Break Chat, Leaderboard) -->
+      <aside class="lg:col-span-4 flex flex-col">
+        <div class="theme-card border rounded-3xl p-4 sm:p-5 flex flex-col h-full min-h-[480px]">
+
+          <!-- Sidebar Tabs -->
+          <div class="grid grid-cols-3 gap-1.5 theme-surface p-1.5 rounded-2xl border mb-4">
+            <button onclick="switchSidebarTab('goals')" id="tab-goals" type="button"
+              class="sidebar-tab py-2 rounded-xl text-xs font-bold transition bg-indigo-600 text-white shadow-sm">
+              🎯 الأهداف
+            </button>
+            <button onclick="switchSidebarTab('chat')" id="tab-chat" type="button"
+              class="sidebar-tab py-2 rounded-xl text-xs font-bold transition theme-muted">
+              💬 الشات
+            </button>
+            <button onclick="switchSidebarTab('leaderboard')" id="tab-leaderboard" type="button"
+              class="sidebar-tab py-2 rounded-xl text-xs font-bold transition theme-muted">
+              🏆 الشرف
+            </button>
+          </div>
+
+          <!-- TAB 1: GOALS (To-Do List) -->
+          <div id="panel-goals" class="sidebar-panel flex-1 flex flex-col">
+            <form onsubmit="addGoal(event)" class="flex gap-2 mb-3">
+              <input id="goal-input" type="text" maxlength="50" placeholder="اكتب هدفك في القعدة دي..."
+                class="flex-1 px-3.5 py-2.5 rounded-xl theme-input border text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button type="submit"
+                class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition active:scale-95 shrink-0">
+                إضافة
+              </button>
+            </form>
+            <div id="goals-list" class="flex-1 space-y-2 overflow-y-auto max-h-96 pr-1"></div>
+          </div>
+
+          <!-- TAB 2: BREAK CHAT & REACTIONS -->
+          <div id="panel-chat" class="sidebar-panel hidden flex-1 flex flex-col">
+            <!-- Quick Cheer Reactions & Break Joke Button -->
+            <div class="space-y-2 mb-3 pb-3 border-b" style="border-color: var(--border-main);">
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="text-[11px] font-bold theme-muted">تشجيع سريع:</span>
+                <div class="flex gap-1.5">
+                  <button onclick="sendReaction('🔥')" type="button" class="w-8 h-8 rounded-xl theme-surface border hover:scale-110 transition text-sm">🔥</button>
+                  <button onclick="sendReaction('💪')" type="button" class="w-8 h-8 rounded-xl theme-surface border hover:scale-110 transition text-sm">💪</button>
+                  <button onclick="sendReaction('👏')" type="button" class="w-8 h-8 rounded-xl theme-surface border hover:scale-110 transition text-sm">👏</button>
+                  <button onclick="sendReaction('☕')" type="button" class="w-8 h-8 rounded-xl theme-surface border hover:scale-110 transition text-sm">☕</button>
+                </div>
+              </div>
+
+              <!-- Batch Quick Statuses (Always Active) -->
+              <div class="flex flex-wrap gap-1.5">
+                <button onclick="sendBatchMood('مش فاهم حاجة 😭')" type="button"
+                  class="px-2.5 py-1 rounded-lg theme-surface border hover:border-indigo-500 text-[11px] font-bold transition active:scale-95">
+                  مش فاهم حاجة 😭
+                </button>
+                <button onclick="sendBatchMood('كوباية شاي وجاي ☕')" type="button"
+                  class="px-2.5 py-1 rounded-lg theme-surface border hover:border-indigo-500 text-[11px] font-bold transition active:scale-95">
+                  شاي وجاي ☕
+                </button>
+                <button onclick="sendBatchMood('المادة دي مش بتخلص 💀')" type="button"
+                  class="px-2.5 py-1 rounded-lg theme-surface border hover:border-indigo-500 text-[11px] font-bold transition active:scale-95">
+                  مش بتخلص 💀
+                </button>
+                <button onclick="sendBatchMood('عاش يا دحيح 👏')" type="button"
+                  class="px-2.5 py-1 rounded-lg theme-surface border hover:border-indigo-500 text-[11px] font-bold transition active:scale-95">
+                  عاش يا دحيح 👏
+                </button>
+              </div>
+
+              <!-- Random Break Joke / Meme Button -->
+              <button onclick="triggerBreakJoke()" type="button"
+                class="w-full py-2 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/25 text-xs font-extrabold transition active:scale-95 flex items-center justify-center gap-1.5">
+                <span>😂</span>
+                <span>إفيه / صياح البريك (دفعة رياضيات)</span>
+              </button>
+            </div>
+
+            <!-- Messages Feed -->
+            <div id="chat-messages" class="flex-1 space-y-2.5 overflow-y-auto max-h-64 mb-3 pr-1"></div>
+      </aside>
+    </main>
+  </section>
+
+  <!-- ==================== 3. EXAM SCHEDULE MODAL ==================== -->
+  <div id="schedule-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl theme-card border rounded-3xl p-5 sm:p-6 max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between gap-3 pb-4 border-b" style="border-color: var(--border-main);">
+        <div>
+          <h3 class="text-lg font-black flex items-center gap-2">
+            <span>📅</span>
+            <span>جدول امتحانات تانية تربية عام رياضيات</span>
+          </h3>
+          <p class="text-xs theme-muted mt-0.5">جامعة سوهاج • الفصل الدراسي الأول 2026 - 2027م</p>
+        </div>
+        <button onclick="closeScheduleModal()" type="button"
+          class="w-9 h-9 rounded-xl theme-surface border hover:border-rose-500 font-bold text-sm flex items-center justify-center transition">
+          ✕
+        </button>
+      </div>
+
+      <div id="schedule-list" class="mt-4 space-y-2.5 overflow-y-auto pr-1 flex-1"></div>
+
+      <div class="mt-4 pt-3 border-t flex items-center justify-between text-[11px] theme-muted" style="border-color: var(--border-main);">
+        <span>بالتوفيق يا أبطال الدفعة 📐🔥</span>
+        <button onclick="closeScheduleModal()" type="button"
+          class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition">
+          إغلاق
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    // -------------------- Batch Data (تانية تربية عام رياضيات - جامعة سوهاج) --------------------
+    const EXAM_SCHEDULE = [
+      { id: 1, subject: 'معادلات تفاضلية', day: 'الأحد', date: '2026-12-20', startHour: 9, startMin: 0, timeText: '9:00 - 10:00 ص', category: 'تخصص' },
+      { id: 2, subject: 'مقدمة في الإحصاء', day: 'الثلاثاء', date: '2026-12-22', startHour: 10, startMin: 15, timeText: '10:15 - 11:15 ص', category: 'تخصص' },
+      { id: 3, subject: 'جبر خطي', day: 'الخميس', date: '2026-12-24', startHour: 11, startMin: 30, timeText: '11:30 - 12:30 ظ', category: 'تخصص' },
+      { id: 4, subject: 'استاتيكا 2', day: 'الأحد', date: '2026-12-27', startHour: 10, startMin: 15, timeText: '10:15 - 11:15 ص', category: 'تخصص' },
+      { id: 5, subject: 'حسبان 3', day: 'الثلاثاء', date: '2026-12-29', startHour: 10, startMin: 15, timeText: '10:15 - 11:15 ص', category: 'تخصص' },
+      { id: 6, subject: 'رياضيات حيوية', day: 'الخميس', date: '2026-12-31', startHour: 10, startMin: 15, timeText: '10:15 - 11:15 ص', category: 'تخصص' },
+      { id: 7, subject: 'هندسة فراغية', day: 'الثلاثاء', date: '2027-01-05', startHour: 15, startMin: 15, timeText: '3:15 - 4:15 م', category: 'تخصص' },
+      { id: 8, subject: 'مهنة التعليم وأدوار المعلم', day: 'الأحد', date: '2027-01-10', startHour: 12, startMin: 45, timeText: '12:45 - 1:45 ظ', category: 'تربوي' },
+      { id: 9, subject: 'تدريس مصغر 1', day: 'الثلاثاء', date: '2027-01-12', startHour: 15, startMin: 15, timeText: '3:15 - 4:15 م', category: 'تربوي' },
+      { id: 10, subject: 'قضايا معاصرة في تدريس التخصص والمنهج وتعليم التفكير', day: 'الخميس', date: '2027-01-14', startHour: 9, startMin: 0, timeText: '9:00 - 10:00 ص', category: 'تربوي' },
+      { id: 11, subject: 'التعليم الإلكتروني وتطوير المنهج في مجال التخصص', day: 'الأحد', date: '2027-01-17', startHour: 15, startMin: 15, timeText: '3:15 - 4:15 م', category: 'تربوي' },
+    ];
+
+    const BATCH_ROOMS = [
+      { code: 'MOD-01', name: 'مدرج 1 (الزنقة الرسمية)', icon: '🏛️', desc: 'تركيز عالي للمواد الثقيلة' },
+      { code: 'MATH-02', name: 'سكشن الرياضيات', icon: '📐', desc: 'تفاضل وحسبان وجبر خطي' },
+      { code: 'CAF-03', name: 'الكافيتيريا', icon: '☕', desc: 'مذاكرة رايقة وصياح بريك' },
+      { code: 'FIN-99', name: 'غرفة ليلة الامتحان', icon: '🔥', desc: 'مفيش نوم النهاردة' },
+    ];
+
+    const DISTRACTION_JOKES = [
+      'قفشناك سرحت بره الصفحة 👀! المعادلات التفاضلية مش هتتحل لوحدها ارجع!',
+      'رايح فين يا نجم؟ 😅 حسبان 3 بيسلم عليك وبيقولك المنهج طويل!',
+      'قفل فيسبوك وتيك توك يا أستاذ المستقبل 📐.. الجدول مفيهوش هزار!',
+      'لو فتحت ريلز تاني هنخلي الاستاتيكا تشتكيك للعميد 👀😂 ارجع ركز!',
+      'يا ابني الجبر الخطي مستنيك.. المصفوفة هتزعل منك كده 💀',
+    ];
+
+    const BREAK_JOKES = [
+      'لما تفتح شيت المعادلات التفاضلية وتلاقي نفسك فاهم رقم الصفحة بس 😭📄',
+      'إحساس إنك بتذاكر «رياضيات حيوية» ومش عارف هي رياضيات ولا أحياء 🤔🧬📐',
+      'أحلى حاجة في جدولنا إن بعد 7 مواد رياضيات، بناخد تربوي عشان نهدّي أعصابنا شوية 😂☕',
+      'خطتي للمذاكرة: هخلص حسبان 3 في ساعتين.. الواقع بعد ساعتين: لسه بسطّر الكشكول ✍️💀',
+      'سؤال وجودي: هو ليه الهندسة الفراغية اسمها فراغية وهي مليانة قوانين؟ 🤯📐',
+      'الفرق بيني وبين الامتياز: إشارة سالب نسيتها في أول سطر في الجبر الخطي 💔😂',
+      'تخيل إنك تشرح للطلبة في «تدريس مصغر 1» وأنت أصلاً محتاج حد يشرحلك استاتيكا 2 😅',
+      'احتمال إني أخلص المنهج قبل الامتحان يساوي صفر.. بس ده درسناه في «مقدمة في الإحصاء» 📊🔥',
+    ];
+
+    const TIMER_START_MESSAGES = [
+      'بسم الله! ركز عشان نقفل المادة دي 💪📐',
+      'يلا يا أبطال تانية عام رياضيات.. سيب الموبايل وركز 🔥',
+      'الجلسة بدأت! كل دقيقة دلوقتي بتفرق في الفاينال ⏳',
+    ];
+
+    function getBatchRank(seconds) {
+      const mins = seconds / 60;
+      if (mins >= 240) return { label: 'دحيح الدفعة / الأول مكرر 👑', cls: 'bg-amber-500/20 text-amber-600 dark:text-amber-300 border-amber-500/30' };
+      if (mins >= 120) return { label: 'وحش التفاضل والتكامل 🧠', cls: 'bg-violet-500/20 text-violet-600 dark:text-violet-300 border-violet-500/30' };
+      if (mins >= 60) return { label: 'ناوي على امتياز 🔥', cls: 'bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 border-indigo-500/30' };
+      if (mins >= 30) return { label: 'بصمجي طموح ✍️', cls: 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border-emerald-500/30' };
+      return { label: 'لسه بيفتح الـ PDF 📄', cls: 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/20' };
+    }
+
+    // -------------------- App State --------------------
+    const AVATARS = ['🧑‍💻', '👩‍🎓', '🦉', '🦊', '🚀', '🧠'];
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 96; // ~603.19
+
+    const state = {
+      isDark: true,
+      roomCode: 'STU-204',
+      roomName: 'غرفة الزنقة 🔥',
+      selectedAvatar: AVATARS[0],
+      meId: 'user-me',
+      members: [],
+      goals: [],
+      messages: [],
+      // Timer State
+      phase: 'study', // 'study' | 'break'
+      studyMinutes: 25,
+      breakMinutes: 5,
+      secondsLeft: 25 * 60,
+      totalPhaseSeconds: 25 * 60,
+      isRunning: false,
+      timerInterval: null,
+      botInterval: null,
+      // Audio State
+      audioCtx: null,
+      ambientNode: null,
+      ambientMode: 'off',
+      countdownInterval: null,
+    };
+
+    // -------------------- Theme Management (Light / Dark) --------------------
+    function applyTheme(dark) {
+      state.isDark = dark;
+      const htmlEl = document.documentElement;
+      if (dark) {
+        htmlEl.classList.add('dark');
+      } else {
+        htmlEl.classList.remove('dark');
+      }
+
+      document.querySelectorAll('.theme-icon').forEach((el) => {
+        el.textContent = dark ? '☀️' : '🌙';
+      });
+      document.querySelectorAll('.theme-label').forEach((el) => {
+        el.textContent = dark ? 'الوضع الفاتح' : 'الوضع الغامق';
+      });
+    }
+
+    function toggleTheme() {
+      applyTheme(!state.isDark);
+      showToast(state.isDark ? 'تم تفعيل الوضع الغامق 🌙' : 'تم تفعيل الوضع الفاتح ☀️');
+    }
+
+    // -------------------- Toast Notifications --------------------
+    function showToast(text, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colorMap = {
+        info: 'bg-slate-900 text-white dark:bg-slate-800 border-slate-700',
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        warning: 'bg-amber-600 text-white border-amber-500',
+      };
+
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-bold transition-all duration-300 translate-y-2 opacity-0 ${colorMap[type] || colorMap.info}`;
+      toast.textContent = text;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // -------------------- Entry Screen Setup --------------------
+    function populateSubjectSelects() {
+      const entrySelect = document.getElementById('input-subject-select');
+      const quickSelect = document.getElementById('quick-subject-select');
+      const optionsHtml = EXAM_SCHEDULE.map(
+        (ex) => `<option value="${escapeHtml(ex.subject)}">${escapeHtml(ex.subject)} (${ex.category})</option>`
+      ).join('') + `<option value="مراجعة عامة 📖">مراجعة عامة / حل امتحانات سابقة 📖</option>`;
+
+      if (entrySelect) entrySelect.innerHTML = optionsHtml;
+      if (quickSelect) quickSelect.innerHTML = optionsHtml;
+    }
+
+    function initPresetRooms() {
+      const grid = document.getElementById('preset-rooms-grid');
+      if (!grid) return;
+      grid.innerHTML = BATCH_ROOMS.map(
+        (r) => `
+        <button onclick="enterPresetRoom('${r.code}', '${escapeHtml(r.name)}')" type="button"
+          class="text-right p-3 rounded-2xl theme-surface border hover:border-indigo-500 transition active:scale-[0.98] flex items-start gap-2.5">
+          <span class="text-xl shrink-0">${r.icon}</span>
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold truncate">${escapeHtml(r.name)}</div>
+            <div class="text-[10px] theme-muted truncate mt-0.5">${escapeHtml(r.desc)}</div>
+          </div>
+        </button>
+      `
+      ).join('');
+    }
+
+    function getSelectedEntrySubject() {
+      const selected = document.getElementById('input-subject-select')?.value || EXAM_SCHEDULE[0].subject;
+      const extra = document.getElementById('input-subject')?.value.trim();
+      return extra ? `${selected} - ${extra}` : selected;
+    }
+
+    function initAvatarPicker() {
+      const picker = document.getElementById('avatar-picker');
+      picker.innerHTML = '';
+      AVATARS.forEach((avatar) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = avatar;
+        btn.className = `h-12 rounded-xl text-2xl flex items-center justify-center border transition hover:scale-105 ${
+          state.selectedAvatar === avatar
+            ? 'bg-indigo-600/20 border-indigo-500 ring-2 ring-indigo-500/40'
+            : 'theme-surface'
+        }`;
+        btn.onclick = () => {
+          state.selectedAvatar = avatar;
+          initAvatarPicker();
+        };
+        picker.appendChild(btn);
+      });
+    }
+
+    function generateRoomCode() {
+      const num = Math.floor(100 + Math.random() * 900);
+      return `STU-${num}`;
+    }
+
+    function createNewRoom() {
+      const name = document.getElementById('input-name').value.trim() || 'طالب مجتهد';
+      const subject = getSelectedEntrySubject();
+      state.roomCode = generateRoomCode();
+      state.roomName = `غرفة ${name}`;
+      enterRoom(name, subject, false);
+    }
+
+    function joinExistingRoom() {
+      const codeInput = document.getElementById('input-room-code').value.trim().toUpperCase();
+      if (!codeInput) {
+        showToast('اكتب كود الغرفة الأول عشان تنضم ليها!', 'warning');
+        return;
+      }
+      const name = document.getElementById('input-name').value.trim() || 'طالب مجتهد';
+      const subject = getSelectedEntrySubject();
+      state.roomCode = codeInput;
+      state.roomName = `غرفة ${codeInput}`;
+      enterRoom(name, subject, true);
+    }
+
+    function enterPresetRoom(code, roomName) {
+      const name = document.getElementById('input-name').value.trim() || 'أنت';
+      const subject = getSelectedEntrySubject();
+      state.roomCode = code;
+      state.roomName = roomName;
+      enterRoom(name, subject, true);
+    }
+
+    function enterRoom(myName, mySubject, withDemoBuddies) {
+      // Initialize current user
+      const me = {
+        id: state.meId,
+        name: myName,
+        avatar: state.selectedAvatar,
+        subject: mySubject,
+        status: 'studying', // 'studying' | 'break' | 'away'
+        studySeconds: 0,
+        isMe: true,
+      };
+
+      state.members = [me];
+
+      if (withDemoBuddies) {
+        state.members.push(
+          {
+            id: 'bot-1',
+            name: 'عمر خالد',
+            avatar: '🦉',
+            subject: 'معادلات تفاضلية',
+            status: 'studying',
+            studySeconds: 4320, // 01:12:00
+            isMe: false,
+          },
+          {
+            id: 'bot-2',
+            name: 'مريم طارق',
+            avatar: '👩‍🎓',
+            subject: 'حسبان 3',
+            status: 'studying',
+            studySeconds: 7860, // 02:11:00
+            isMe: false,
+          },
+          {
+            id: 'bot-3',
+            name: 'يوسف سامي',
+            avatar: '🦊',
+            subject: 'جبر خطي',
+            status: 'break',
+            studySeconds: 2100, // 00:35:00
+            isMe: false,
+          }
+        );
+      }
+
+      // Initial Goals
+      state.goals = [
+        { id: 1, text: 'أخلص شابتر 1 معادلات تفاضلية', done: false, owner: myName },
+        { id: 2, text: 'حل امتحان السنة اللي فاتت', done: false, owner: myName },
+      ];
+
+      // Initial Welcome Message
+      state.messages = [
+        {
+          id: Date.now(),
+          sender: 'النظام 🤖',
+          text: `أهلاً بك يا ${myName} في ${state.roomName}! اضغط "ابدأ المذاكرة" عشان تبدأ الجلسة مع الدفعة.`,
+          time: getCurrentTimeStr(),
+          isSystem: true,
+        },
+      ];
+
+      // Update UI Header
+      document.getElementById('room-title').textContent = state.roomName;
+      document.getElementById('room-code-badge').textContent = state.roomCode;
+      const quickSelect = document.getElementById('quick-subject-select');
+      const baseSubject = document.getElementById('input-subject-select')?.value;
+      if (quickSelect && baseSubject) {
+        quickSelect.value = baseSubject;
+      }
+
+      // Switch screens
+      document.getElementById('entry-screen').classList.add('hidden');
+      document.getElementById('room-screen').classList.remove('hidden');
+
+      renderAll();
+      updateTimerDisplay();
+      updateChatLockState();
+      updateExamCountdown();
+      startDemoBuddySimulation(withDemoBuddies);
+      showToast(`دخلت ${state.roomName} بنجاح! يلا نلم المنهج 💪📐`, 'success');
+    }
+
+    function leaveRoom() {
+      stopTimer();
+      setAmbientSound('off');
+      if (state.botInterval) clearInterval(state.botInterval);
+      document.getElementById('room-screen').classList.add('hidden');
+      document.getElementById('entry-screen').classList.remove('hidden');
+      showToast('خرجت من الغرفة. نشوفك في جلسة تانية! 👋');
+    }
+
+    // -------------------- Timer Logic --------------------
+    function formatMMSS(totalSec) {
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function formatHHMMSS(totalSec) {
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function updateTimerDisplay() {
+      const display = document.getElementById('timer-display');
+      const ring = document.getElementById('timer-progress-ring');
+      const phaseBadge = document.getElementById('phase-badge');
+      const statusText = document.getElementById('timer-status-text');
+
+      display.textContent = formatMMSS(state.secondsLeft);
+
+      const progress = state.totalPhaseSeconds > 0 ? state.secondsLeft / state.totalPhaseSeconds : 0;
+      const offset = RING_CIRCUMFERENCE * (1 - progress);
+      ring.style.strokeDasharray = RING_CIRCUMFERENCE;
+      ring.style.strokeDashoffset = offset;
+
+      if (state.phase === 'study') {
+        ring.style.stroke = '#6366f1';
+        phaseBadge.textContent = '📖 وقت المذاكرة';
+        phaseBadge.className = 'px-3 py-0.5 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 mb-1';
+      } else {
+        ring.style.stroke = '#10b981';
+        phaseBadge.textContent = '☕ وقت البريك';
+        phaseBadge.className = 'px-3 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 mb-1';
+      }
+
+      if (state.isRunning) {
+        statusText.textContent = state.phase === 'study' ? 'التركيز شغال 🔥' : 'استمتع بالبريك 🌿';
+      } else {
+        statusText.textContent = 'متوقف مؤقتاً';
+      }
+
+      const icon = document.getElementById('btn-toggle-icon');
+      const text = document.getElementById('btn-toggle-text');
+      if (state.isRunning) {
+        icon.textContent = '⏸️';
+        text.textContent = 'إيقاف مؤقت';
+      } else {
+        icon.textContent = '▶️';
+        text.textContent = state.phase === 'study' ? 'ابدأ المذاكرة' : 'ابدأ البريك';
+      }
+    }
+
+    function toggleTimer() {
+      if (state.isRunning) {
+        stopTimer();
+      } else {
+        startTimer();
+      }
+      updateTimerDisplay();
+      updateChatLockState();
+    }
+
+    function startTimer() {
+      if (state.isRunning) return;
+      state.isRunning = true;
+
+      if (state.phase === 'study') {
+        const msg = TIMER_START_MESSAGES[Math.floor(Math.random() * TIMER_START_MESSAGES.length)];
+        showToast(msg, 'info');
+      }
+
+      // Update my status based on phase
+      const me = state.members.find((m) => m.isMe);
+      if (me && me.status !== 'away') {
+        me.status = state.phase === 'study' ? 'studying' : 'break';
+      }
+
+      state.timerInterval = setInterval(() => {
+        if (state.secondsLeft > 0) {
+          state.secondsLeft--;
+
+          // Increment study time for studying members
+          if (state.phase === 'study') {
+            state.members.forEach((m) => {
+              if (m.status === 'studying') {
+                m.studySeconds++;
+              }
+            });
+            renderMembers();
+            renderLeaderboard();
+          }
+
+          updateTimerDisplay();
+        } else {
+          // Phase finished!
+          playChimeSound();
+          if (state.phase === 'study') {
+            state.phase = 'break';
+            state.secondsLeft = state.breakMinutes * 60;
+            state.totalPhaseSeconds = state.breakMinutes * 60;
+            state.members.forEach((m) => (m.status = 'break'));
+            showToast('عاش! وقت المذاكرة خلص، استمتعوا بالبريك والشات اتفتح ☕🎉', 'success');
+            addSystemMessage('🎉 انتهت جلسة المذاكرة! وقت البريك بدأ والشات مفتوح الآن.');
+          } else {
+            state.phase = 'study';
+            state.secondsLeft = state.studyMinutes * 60;
+            state.totalPhaseSeconds = state.studyMinutes * 60;
+            state.members.forEach((m) => (m.status = 'studying'));
+            showToast('البريك خلص! يلا نرجع نركز تاني 💪📖', 'info');
+            addSystemMessage('📖 انتهى البريك! بدأت جلسة مذاكرة جديدة.');
+          }
+          renderMembers();
+          updateTimerDisplay();
+          updateChatLockState();
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      state.isRunning = false;
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function resetTimer() {
+      stopTimer();
+      const mins = state.phase === 'study' ? state.studyMinutes : state.breakMinutes;
+      state.secondsLeft = mins * 60;
+      state.totalPhaseSeconds = mins * 60;
+      updateTimerDisplay();
+      updateChatLockState();
+      showToast('تم إعادة ضبط التايمر 🔄');
+    }
+
+    function switchPhaseManually() {
+      stopTimer();
+      if (state.phase === 'study') {
+        state.phase = 'break';
+        state.secondsLeft = state.breakMinutes * 60;
+        state.totalPhaseSeconds = state.breakMinutes * 60;
+        state.members.forEach((m) => (m.status = 'break'));
+        showToast('تم التبديل لوضع البريك ☕');
+      } else {
+        state.phase = 'study';
+        state.secondsLeft = state.studyMinutes * 60;
+        state.totalPhaseSeconds = state.studyMinutes * 60;
+        state.members.forEach((m) => (m.status = 'studying'));
+        showToast('تم التبديل لوضع المذاكرة 📖');
+      }
+      renderMembers();
+      updateTimerDisplay();
+      updateChatLockState();
+    }
+
+    function setTimerPreset(studyMin, breakMin, btnEl) {
+      stopTimer();
+      state.studyMinutes = studyMin;
+      state.breakMinutes = breakMin;
+      state.phase = 'study';
+      state.secondsLeft = studyMin * 60;
+      state.totalPhaseSeconds = studyMin * 60;
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.className = 'preset-btn px-3 py-1.5 rounded-xl text-xs font-bold border theme-surface transition hover:border-indigo-500';
+      });
+      if (btnEl) {
+        btnEl.className = 'preset-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition bg-indigo-600 text-white border-indigo-600';
+      }
+
+      updateTimerDisplay();
+      updateChatLockState();
+      showToast(`تم اختيار نظام ${studyMin} دقيقة مذاكرة / ${breakMin} بريك`);
+    }
+
+    // -------------------- Distraction Detector (Focus Mode) --------------------
+    document.addEventListener('visibilitychange', () => {
+      const me = state.members.find((m) => m.isMe);
+      if (!me) return;
+
+      if (document.hidden && state.isRunning && state.phase === 'study') {
+        me.status = 'away';
+        renderMembers();
+      } else if (!document.hidden && me.status === 'away') {
+        me.status = state.phase === 'study' ? 'studying' : 'break';
+        renderMembers();
+        const joke = DISTRACTION_JOKES[Math.floor(Math.random() * DISTRACTION_JOKES.length)];
+        showToast(joke, 'warning');
+        addSystemMessage(`👀 ${me.name} سرح بره الصفحة ورجع تاني!`);
+      }
+    });
+
+    // -------------------- Members & Study Table --------------------
+    function getStatusBadge(status) {
+      if (status === 'studying') {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>بيذاكر</span>`;
+      }
+      if (status === 'break') {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-300"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>في بريك ☕</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-300"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>سرحان 👀</span>`;
+    }
+
+    function renderMembers() {
+      const grid = document.getElementById('members-grid');
+      const onlineCount = document.getElementById('online-count');
+      onlineCount.textContent = `${state.members.length} متصلين الآن`;
+
+      grid.innerHTML = state.members
+        .map(
+          (m) => {
+            const rank = getBatchRank(m.studySeconds);
+            return `
+        <div class="theme-surface border rounded-2xl p-4 flex items-center gap-3.5 transition ${
+          m.isMe ? 'ring-2 ring-indigo-500/35' : ''
+        }">
+          <div class="w-12 h-12 rounded-2xl theme-card border flex items-center justify-center text-2xl shrink-0">
+            ${m.avatar}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="font-extrabold text-sm truncate">
+                ${escapeHtml(m.name)} ${m.isMe ? '<span class="text-[10px] text-indigo-500">(أنت)</span>' : ''}
+              </h4>
+              ${getStatusBadge(m.status)}
+            </div>
+            <p class="text-xs theme-muted truncate mt-0.5">📐 ${escapeHtml(m.subject)}</p>
+            <div class="mt-2 flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+              <span class="px-2 py-0.5 rounded-full border font-bold text-[10px] ${rank.cls}">${rank.label}</span>
+              <span class="font-mono font-bold text-indigo-600 dark:text-indigo-300">${formatHHMMSS(m.studySeconds)}</span>
+            </div>
+          </div>
+        </div>
+      `;
+          }
+        )
+        .join('');
+    }
+
+    function updateMySubject() {
+      const select = document.getElementById('quick-subject-select');
+      const val = select?.value;
+      if (!val) return;
+      const me = state.members.find((m) => m.isMe);
+      if (me) {
+        me.subject = val;
+        renderMembers();
+        renderLeaderboard();
+        showToast(`تمام! دلوقتي ظاهر للدفعة إنك بتذاكر: ${val} 📐`, 'success');
+      }
+    }
+
+    // -------------------- Sidebar Tabs --------------------
+    function switchSidebarTab(tab) {
+      document.querySelectorAll('.sidebar-panel').forEach((p) => p.classList.add('hidden'));
+      document.getElementById(`panel-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.sidebar-tab').forEach((btn) => {
+        btn.className = 'sidebar-tab py-2 rounded-xl text-xs font-bold transition theme-muted';
+      });
+      const activeBtn = document.getElementById(`tab-${tab}`);
+      activeBtn.className = 'sidebar-tab py-2 rounded-xl text-xs font-bold transition bg-indigo-600 text-white shadow-sm';
+    }
+
+    // -------------------- Goals (To-Do List) --------------------
+    function addGoal(e) {
+      e.preventDefault();
+      const input = document.getElementById('goal-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const me = state.members.find((m) => m.isMe);
+      state.goals.unshift({
+        id: Date.now(),
+        text,
+        done: false,
+        owner: me ? me.name : 'أنت',
+      });
+      input.value = '';
+      renderGoals();
+    }
+
+    function toggleGoal(id) {
+      const goal = state.goals.find((g) => g.id === id);
+      if (!goal) return;
+      goal.done = !goal.done;
+      renderGoals();
+      if (goal.done) {
+        showToast(`عاش يا ${goal.owner}! خلصت هدفك: "${goal.text}" 🔥`, 'success');
+        triggerFloatingReaction('🎉');
+        addSystemMessage(`🎯 ${goal.owner} أنجز هدفه: "${goal.text}" 🔥`);
+      }
+    }
+
+    function deleteGoal(id) {
+      state.goals = state.goals.filter((g) => g.id !== id);
+      renderGoals();
+    }
+
+    function renderGoals() {
+      const list = document.getElementById('goals-list');
+      if (state.goals.length === 0) {
+        list.innerHTML = `<div class="text-center py-10 text-xs theme-muted">مفيش أهداف لسه.. اكتب أول هدف ليك في القعدة دي 🎯</div>`;
+        return;
+      }
+
+      list.innerHTML = state.goals
+        .map(
+          (g) => `
+        <div class="theme-surface border rounded-2xl p-3 flex items-center gap-2.5 transition ${g.done ? 'opacity-65' : ''}">
+          <button onclick="toggleGoal(${g.id})" type="button"
+            class="w-6 h-6 rounded-lg border flex items-center justify-center text-xs shrink-0 transition ${
+              g.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'theme-card'
+            }">
+            ${g.done ? '✓' : ''}
+          </button>
+          <span class="flex-1 text-xs font-semibold ${g.done ? 'line-through theme-muted' : ''}">
+            ${escapeHtml(g.text)}
+          </span>
+          <button onclick="deleteGoal(${g.id})" type="button" title="حذف"
+            class="text-rose-500/70 hover:text-rose-500 text-xs px-1.5">
+            ✕
+          </button>
+        </div>
+      `
+        )
+        .join('');
+    }
+
+    // -------------------- Break Chat & Reactions --------------------
+    function getCurrentTimeStr() {
+      const now = new Date();
+      return now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function updateChatLockState() {
+      const isLocked = state.isRunning && state.phase === 'study';
+      const input = document.getElementById('chat-input');
+      const btn = document.getElementById('chat-send-btn');
+      const banner = document.getElementById('chat-lock-banner');
+
+      input.disabled = isLocked;
+      btn.disabled = isLocked;
+      if (isLocked) {
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function addSystemMessage(text) {
+      state.messages.push({
+        id: Date.now() + Math.random(),
+        sender: 'النظام',
+        text,
+        time: getCurrentTimeStr(),
+        isSystem: true,
+      });
+      renderMessages();
+    }
+
+    function sendChatMessage(e) {
+      e.preventDefault();
+      if (state.isRunning && state.phase === 'study') return;
+
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const me = state.members.find((m) => m.isMe);
+      state.messages.push({
+        id: Date.now(),
+        sender: me ? `${me.avatar} ${me.name}` : 'أنت',
+        text,
+        time: getCurrentTimeStr(),
+        isMe: true,
+      });
+      input.value = '';
+      renderMessages();
+    }
+
+    function sendReaction(emoji) {
+      triggerFloatingReaction(emoji);
+      const me = state.members.find((m) => m.isMe);
+      state.messages.push({
+        id: Date.now(),
+        sender: me ? `${me.avatar} ${me.name}` : 'أنت',
+        text: `أرسل تشجيع ${emoji}`,
+        time: getCurrentTimeStr(),
+        isSystem: true,
+      });
+      renderMessages();
+    }
+
+    function sendBatchMood(moodText) {
+      const me = state.members.find((m) => m.isMe);
+      const senderName = me ? `${me.avatar} ${me.name}` : 'أنت';
+      state.messages.push({
+        id: Date.now(),
+        sender: senderName,
+        text: moodText,
+        time: getCurrentTimeStr(),
+        isMe: true,
+      });
+      renderMessages();
+      showToast(`${senderName}: ${moodText}`);
+    }
+
+    function triggerBreakJoke() {
+      const joke = BREAK_JOKES[Math.floor(Math.random() * BREAK_JOKES.length)];
+      triggerFloatingReaction('😂');
+      addSystemMessage(`😂 إفيه الدفعة: ${joke}`);
+      showToast(joke, 'info');
+    }
+
+    function triggerFloatingReaction(emoji) {
+      const container = document.getElementById('floating-reactions');
+      const el = document.createElement('span');
+      el.textContent = emoji;
+      el.className = 'text-3xl animate-float-up';
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 1500);
+    }
+
+    function renderMessages() {
+      const feed = document.getElementById('chat-messages');
+      feed.innerHTML = state.messages
+        .map((msg) => {
+          if (msg.isSystem) {
+            return `
+              <div class="text-center">
+                <span class="inline-block px-3 py-1 rounded-full text-[11px] theme-surface border theme-muted">
+                  ${escapeHtml(msg.text)}
+                </span>
+              </div>
+            `;
+          }
+          return `
+            <div class="flex flex-col ${msg.isMe ? 'items-start' : 'items-end'}">
+              <div class="max-w-[85%] rounded-2xl px-3.5 py-2 text-xs ${
+                msg.isMe
+                  ? 'bg-indigo-600 text-white rounded-tr-sm'
+                  : 'theme-surface border rounded-tl-sm'
+              }">
+                <div class="font-bold text-[10px] opacity-80 mb-0.5">${escapeHtml(msg.sender)}</div>
+                <p class="leading-relaxed">${escapeHtml(msg.text)}</p>
+              </div>
+              <span class="text-[10px] theme-muted mt-0.5 px-1">${msg.time}</span>
+            </div>
+          `;
+        })
+        .join('');
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    // -------------------- Leaderboard --------------------
+    function renderLeaderboard() {
+      const list = document.getElementById('leaderboard-list');
+      const sorted = [...state.members].sort((a, b) => b.studySeconds - a.studySeconds);
+      const medals = ['🥇', '🥈', '🥉'];
+
+      list.innerHTML = sorted
+        .map(
+          (m, idx) => {
+            const rank = getBatchRank(m.studySeconds);
+            return `
+        <div class="theme-surface border rounded-2xl p-3 flex items-center justify-between gap-3 ${
+          m.isMe ? 'ring-2 ring-indigo-500/35' : ''
+        }">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="text-lg w-6 text-center font-black">${medals[idx] || `#${idx + 1}`}</span>
+            <span class="text-xl">${m.avatar}</span>
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold truncate">${escapeHtml(m.name)}</div>
+              <div class="text-[10px] theme-muted truncate">${escapeHtml(m.subject)}</div>
+              <span class="inline-block mt-1 px-2 py-0.5 rounded-full border font-bold text-[9px] ${rank.cls}">${rank.label}</span>
+            </div>
+          </div>
+          <span class="font-mono text-xs font-extrabold text-indigo-600 dark:text-indigo-300 shrink-0">
+            ${formatHHMMSS(m.studySeconds)}
+          </span>
+        </div>
+      `;
+          }
+        )
+        .join('');
+    }
+
+    // -------------------- Exam Countdown & Schedule Modal --------------------
+    function getExamDateObj(exam) {
+      const [y, m, d] = exam.date.split('-').map(Number);
+      return new Date(y, m - 1, d, exam.startHour, exam.startMin, 0);
+    }
+
+    function updateExamCountdown() {
+      const now = new Date();
+      const upcoming = EXAM_SCHEDULE.find((ex) => getExamDateObj(ex) > now);
+
+      const nameEl = document.getElementById('next-exam-name');
+      const metaEl = document.getElementById('next-exam-meta');
+      const timerEl = document.getElementById('next-exam-timer');
+      if (!nameEl || !metaEl || !timerEl) return;
+
+      if (!upcoming) {
+        nameEl.textContent = 'الحمد لله الامتحانات خلصت! 🎉';
+        metaEl.textContent = 'إجازة سعيدة يا أبطال الدفعة 🌴';
+        timerEl.textContent = 'مبروك الإجازة 🎊';
+        return;
+      }
+
+      const target = getExamDateObj(upcoming);
+      const diffMs = target - now;
+      const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diffMs / (1000 * 60 * 60)) % 24);
+      const mins = Math.floor((diffMs / (1000 * 60)) % 60);
+
+      nameEl.textContent = upcoming.subject;
+      metaEl.textContent = `${upcoming.day} ${upcoming.date.replace(/-/g, '/')} • ${upcoming.timeText}`;
+      timerEl.textContent = `فاضل ${days} يوم و ${hours} س و ${mins} د`;
+    }
+
+    function openScheduleModal() {
+      const modal = document.getElementById('schedule-modal');
+      const list = document.getElementById('schedule-list');
+      const now = new Date();
+
+      list.innerHTML = EXAM_SCHEDULE.map((ex) => {
+        const examDate = getExamDateObj(ex);
+        const diffMs = examDate - now;
+        const isPast = diffMs <= 0;
+        const daysLeft = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+
+        const badge = isPast
+          ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 text-[11px] font-bold">تم الامتحان ✓</span>`
+          : `<span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-300 text-[11px] font-bold">فاضل ${daysLeft} يوم</span>`;
+
+        const catBadge =
+          ex.category === 'تخصص'
+            ? `<span class="px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 text-[10px] font-bold">تخصص</span>`
+            : `<span class="px-2 py-0.5 rounded-md bg-teal-500/15 text-teal-600 dark:text-teal-300 text-[10px] font-bold">تربوي</span>`;
+
+        return `
+          <div class="theme-surface border rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 ${isPast ? 'opacity-60' : ''}">
+            <div class="flex items-start gap-3 min-w-0 flex-1">
+              <div class="w-8 h-8 rounded-xl theme-card border flex items-center justify-center font-black text-xs shrink-0">
+                ${ex.id}
+              </div>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <h4 class="font-extrabold text-xs sm:text-sm">${escapeHtml(ex.subject)}</h4>
+                  ${catBadge}
+                </div>
+                <p class="text-[11px] theme-muted mt-0.5">🗓️ ${ex.day} ${ex.date.replace(/-/g, '/')} • ⏰ ${ex.timeText}</p>
+              </div>
+            </div>
+            <div class="shrink-0">${badge}</div>
+          </div>
+        `;
+      }).join('');
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeScheduleModal() {
+      document.getElementById('schedule-modal').classList.add('hidden');
+    }
+
+    function renderAll() {
+      renderMembers();
+      renderGoals();
+      renderMessages();
+      renderLeaderboard();
+    }
+
+    // -------------------- Demo Buddies Simulation --------------------
+    function startDemoBuddySimulation(enabled) {
+      if (state.botInterval) clearInterval(state.botInterval);
+      if (!enabled) return;
+
+      const cheers = ['عاش يا شباب كملوا 🔥', 'لسه شوية ونخلص الشابتر 💪', 'بالتوفيق للجميع 👏'];
+      state.botInterval = setInterval(() => {
+        const bots = state.members.filter((m) => !m.isMe);
+        if (bots.length === 0) return;
+
+        // Random bot action
+        const randomBot = bots[Math.floor(Math.random() * bots.length)];
+        const rand = Math.random();
+
+        if (rand < 0.35 && state.phase === 'study') {
+          randomBot.status = randomBot.status === 'studying' ? 'break' : 'studying';
+          renderMembers();
+        } else if (rand < 0.55) {
+          const msg = cheers[Math.floor(Math.random() * cheers.length)];
+          state.messages.push({
+            id: Date.now(),
+            sender: `${randomBot.avatar} ${randomBot.name}`,
+            text: msg,
+            time: getCurrentTimeStr(),
+            isMe: false,
+          });
+          renderMessages();
+        }
+      }, 18000);
+    }
+
+    // -------------------- Web Audio API (Ambient Sounds & Chime) --------------------
+    function getAudioContext() {
+      if (!state.audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          state.audioCtx = new AudioContextClass();
+        }
+      }
+      if (state.audioCtx && state.audioCtx.state === 'suspended') {
+        state.audioCtx.resume();
+      }
+      return state.audioCtx;
+    }
+
+    function setAmbientSound(mode) {
+      state.ambientMode = mode;
+
+      // Update UI buttons
+      document.querySelectorAll('.sound-btn').forEach((btn) => {
+        btn.className = 'sound-btn px-2.5 py-1 rounded-lg text-xs font-bold transition theme-muted hover:text-indigo-500';
+      });
+      const activeBtn = document.getElementById(`sound-${mode}`);
+      if (activeBtn) {
+        activeBtn.className = 'sound-btn px-2.5 py-1 rounded-lg text-xs font-bold transition bg-indigo-600 text-white';
+      }
+
+      // Stop previous sound
+      if (state.ambientNode) {
+        try {
+          state.ambientNode.stop();
+          state.ambientNode.disconnect();
+        } catch (e) {}
+        state.ambientNode = null;
+      }
+
+      if (mode === 'off') return;
+
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+
+        // Generate soft filtered noise (Rain or Focus Brown Noise)
+        const bufferSize = 2 * ctx.sampleRate;
+        const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+
+        let lastOut = 0.0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          if (mode === 'focus') {
+            // Warm brown noise for deep focus
+            output[i] = (lastOut + 0.02 * white) / 1.02;
+            lastOut = output[i];
+            output[i] *= 2.5;
+          } else {
+            // Soft pink-like rain noise
+            output[i] = (lastOut + 0.08 * white) / 1.08;
+            lastOut = output[i];
+            output[i] *= 1.3;
+          }
+        }
+
+        const whiteNoise = ctx.createBufferSource();
+        whiteNoise.buffer = noiseBuffer;
+        whiteNoise.loop = true;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = mode === 'rain' ? 900 : 320;
+
+        const gainNode = ctx.createGain();
+        gainNode.gain.value = 0.08;
+
+        whiteNoise.connect(filter);
+        filter.connect(gainNode);
+        gainNode.connect(ctx.destination);
+        whiteNoise.start(0);
+
+        state.ambientNode = whiteNoise;
+        showToast(mode === 'rain' ? 'تم تشغيل صوت المطر الهادئ 🌧️' : 'تم تشغيل موجات التركيز 🎧');
+      } catch (err) {
+        console.warn('Audio error:', err);
+      }
+    }
+
+    function playChimeSound() {
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
+        osc.frequency.exponentialRampToValueAtTime(783.99, ctx.currentTime + 0.25); // G5
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.9);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.9);
+      } catch (err) {
+        console.warn('Chime error:', err);
+      }
+    }
+
+    // -------------------- Copy Invite Link --------------------
+    function copyInviteLink() {
+      const inviteText = `تعالى ذاكر معايا في أوضة المذاكرة! كود الغرفة: ${state.roomCode}`;
+      const textarea = document.createElement('textarea');
+      textarea.value = inviteText;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(`تم نسخ كود الدعوة (${state.roomCode})! ابعته لصحابك 🔗`, 'success');
+      } catch (err) {
+        showToast(`كود الغرفة هو: ${state.roomCode}`, 'info');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // -------------------- Utility --------------------
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // -------------------- Boot --------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme(true);
+      initAvatarPicker();
+      populateSubjectSelects();
+      initPresetRooms();
+      updateExamCountdown();
+      state.countdownInterval = setInterval(updateExamCountdown, 60000);
+    });
+  </script>
+</body>
+</html>
