@@ -3,7 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>أوضة المذاكرة | Virtual Study Room</title>
+  <title>أوضة المذاكرة | تانية تربية عام رياضيات</title>
+
+  <!-- SEO & Open Graph Meta Tags (لظهور معاينة شيك عند مشاركة اللينك على واتساب وتليجرام) -->
+  <meta name="description" content="أوضة مذاكرة جماعية مخصصة لدفعة تانية تربية عام رياضيات - جامعة سوهاج. تايمر بومودورو، جدول الامتحانات، عداد تنازلي، وكاشف تشتت." />
+  <meta property="og:title" content="📚 أوضة المذاكرة | تانية تربية عام رياضيات" />
+  <meta property="og:description" content="ادخل ذاكر مع الدفعة على ترابيزة واحدة! تايمر بومودورو، جدول الامتحانات، وإفيهات البريك." />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#0b1120" />
+
+  <!-- Inline SVG Favicon (لمنع خطأ 404 على Vercel) -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>" />
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -147,6 +157,14 @@
     <div class="absolute -bottom-24 -left-24 w-72 h-72 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none"></div>
 
     <div class="w-full max-w-lg theme-card border rounded-3xl p-6 sm:p-8 relative z-10">
+      <!-- Invite Banner (يظهر تلقائياً عند فتح رابط دعوة ?room=CODE) -->
+      <div id="invite-banner" class="hidden mb-4 p-3 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center justify-between gap-2">
+        <span id="invite-banner-text">🎉 تم دعوتك للانضمام لغرفة مذاكرة!</span>
+        <button onclick="joinExistingRoom()" type="button" class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold hover:bg-emerald-500 transition shrink-0">
+          دخول فوراً
+        </button>
+      </div>
+
       <!-- Brand Header -->
       <div class="text-center mb-6">
         <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-3xl shadow-lg shadow-indigo-500/25 mb-3">
@@ -155,7 +173,7 @@
         <h1 class="text-2xl sm:text-3xl font-black tracking-tight">أوضة المذاكرة</h1>
         <div class="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20 text-xs font-bold">
           <span>📐</span>
-          <span>تانية تربية • عام رياضيات (الترم الأول)</span>
+          <span>تانية تربية • عام رياضيات (جامعة سوهاج)</span>
         </div>
         <p class="theme-muted text-xs mt-1.5">ترابيزة واحدة، تايمر واحد، وتركيز أعلى قبل الفاينال</p>
       </div>
@@ -238,7 +256,8 @@
             </div>
             <p id="room-subtitle" class="text-xs theme-muted flex items-center gap-1.5">
               <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
-              <span id="online-count">4 متصلين الآن</span>
+              <span id="online-count">1 متصل الآن</span>
+              <span id="sync-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/15 text-indigo-500 dark:text-indigo-300">جاري الاتصال...</span>
             </p>
           </div>
         </div>
@@ -271,7 +290,7 @@
           <button onclick="copyInviteLink()" type="button"
             class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold transition active:scale-95 flex items-center gap-1.5 shadow-sm">
             <span>🔗</span>
-            <span>نسخ الدعوة</span>
+            <span>نسخ لينك الدعوة</span>
           </button>
 
           <!-- Leave Room -->
@@ -503,6 +522,32 @@
 
             <!-- Messages Feed -->
             <div id="chat-messages" class="flex-1 space-y-2.5 overflow-y-auto max-h-64 mb-3 pr-1"></div>
+
+            <!-- Chat Lock Banner (When Studying) -->
+            <div id="chat-lock-banner" class="hidden mb-2 px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/25 text-amber-700 dark:text-amber-300 text-[11px] font-bold text-center">
+              🔒 الشات مقفول وقت المذاكرة للتركيز.. هيتفتح تلقائي في البريك!
+            </div>
+
+            <!-- Chat Input Form -->
+            <form onsubmit="sendChatMessage(event)" class="flex gap-2">
+              <input id="chat-input" type="text" maxlength="120" placeholder="اكتب رسالة لصحابك..."
+                class="flex-1 px-3.5 py-2.5 rounded-xl theme-input border text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed" />
+              <button id="chat-send-btn" type="submit"
+                class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shrink-0">
+                إرسال
+              </button>
+            </form>
+          </div>
+
+          <!-- TAB 3: LEADERBOARD -->
+          <div id="panel-leaderboard" class="sidebar-panel hidden flex-1 flex flex-col">
+            <div class="mb-3 text-xs theme-muted">
+              ترتيب أكتر ناس ركزت النهاردة في الغرفة 🏆
+            </div>
+            <div id="leaderboard-list" class="flex-1 space-y-2.5 overflow-y-auto max-h-96 pr-1"></div>
+          </div>
+
+        </div>
       </aside>
     </main>
   </section>
@@ -536,8 +581,43 @@
     </div>
   </div>
 
-  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
-  <script>
+  <!-- ==================== JAVASCRIPT LOGIC (REAL-TIME SYNC) ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      addDoc,
+      collection,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // -------------------- إعدادات الربط أونلاين (مهم عند الرفع على Vercel) --------------------
+    // عند الرفع على Vercel، استبدل القيم التالية ببيانات مشروعك من لوحة التحكم:
+    const VERCEL_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCuVL4qZyJ8sKzfTA0rOo39cX3NcLQdr3g",
+  authDomain: "rooms-32cea.firebaseapp.com",
+  projectId: "rooms-32cea",
+  storageBucket: "rooms-32cea.firebasestorage.app",
+  messagingSenderId: "747320407480",
+  appId: "1:747320407480:web:ae10908788c25d09c6cb4d",
+  measurementId: "G-5H90EJNS74"
+    };
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'sohag-math-batch-2026';
+    const rawConfig = typeof __firebase_config !== 'undefined'
+      ? JSON.parse(__firebase_config)
+      : (VERCEL_FIREBASE_CONFIG.apiKey !== "PUT_YOUR_API_KEY" ? VERCEL_FIREBASE_CONFIG : null);
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let isCloudConnected = false;
+
     // -------------------- Batch Data (تانية تربية عام رياضيات - جامعة سوهاج) --------------------
     const EXAM_SCHEDULE = [
       { id: 1, subject: 'معادلات تفاضلية', day: 'الأحد', date: '2026-12-20', startHour: 9, startMin: 0, timeText: '9:00 - 10:00 ص', category: 'تخصص' },
@@ -590,7 +670,7 @@
       if (mins >= 240) return { label: 'دحيح الدفعة / الأول مكرر 👑', cls: 'bg-amber-500/20 text-amber-600 dark:text-amber-300 border-amber-500/30' };
       if (mins >= 120) return { label: 'وحش التفاضل والتكامل 🧠', cls: 'bg-violet-500/20 text-violet-600 dark:text-violet-300 border-violet-500/30' };
       if (mins >= 60) return { label: 'ناوي على امتياز 🔥', cls: 'bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 border-indigo-500/30' };
-      if (mins >= 30) return { label: 'بصمجي طموح ✍️', cls: 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border-emerald-500/30' };
+      if (mins >= 30) return { label: 'بصمجي طموح ✍️', cls: 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border-emerald-500/20' };
       return { label: 'لسه بيفتح الـ PDF 📄', cls: 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/20' };
     }
 
@@ -600,28 +680,83 @@
 
     const state = {
       isDark: true,
-      roomCode: 'STU-204',
-      roomName: 'غرفة الزنقة 🔥',
+      inRoom: false,
+      roomCode: 'MOD-01',
+      roomName: 'مدرج 1 (الزنقة الرسمية)',
       selectedAvatar: AVATARS[0],
-      meId: 'user-me',
+      meId: 'local-' + Math.random().toString(36).slice(2, 9),
+      myName: 'طالب مجتهد',
+      mySubject: EXAM_SCHEDULE[0].subject,
+      myStatus: 'studying',
+      myStudySeconds: 0,
       members: [],
       goals: [],
       messages: [],
       // Timer State
-      phase: 'study', // 'study' | 'break'
+      phase: 'study',
       studyMinutes: 25,
       breakMinutes: 5,
       secondsLeft: 25 * 60,
       totalPhaseSeconds: 25 * 60,
       isRunning: false,
       timerInterval: null,
-      botInterval: null,
+      heartbeatInterval: null,
+      unsubscribers: [],
       // Audio State
       audioCtx: null,
       ambientNode: null,
       ambientMode: 'off',
       countdownInterval: null,
     };
+
+    // -------------------- Cloud Initialization & Auth --------------------
+    async function initCloudBackend() {
+      if (!rawConfig) {
+        updateSyncBadge(false, 'وضع تجريبي (أضف مفاتيح الربط)');
+        return;
+      }
+      try {
+        const app = initializeApp(rawConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        // RULE 3: Authenticate FIRST before any Firestore operation
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+
+        if (currentUser) {
+          state.meId = currentUser.uid;
+          isCloudConnected = true;
+          updateSyncBadge(true, `🟢 أونلاين • ID: ${currentUser.uid}`);
+        }
+      } catch (err) {
+        console.error('Cloud init failed:', err);
+        isCloudConnected = false;
+        updateSyncBadge(false, 'وضع محلي (تعذر الاتصال)');
+      }
+    }
+
+    function updateSyncBadge(online, label) {
+      const badge = document.getElementById('sync-status-badge');
+      if (!badge) return;
+      badge.textContent = label;
+      badge.className = online
+        ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
+        : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-300';
+    }
+
+    // Strict Path Helpers (RULE 1)
+    const roomDocRef = (code) => doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+    const membersColRef = () => collection(db, 'artifacts', appId, 'public', 'data', 'room_members');
+    const memberDocRef = (code, uid) => doc(db, 'artifacts', appId, 'public', 'data', 'room_members', `${code}_${uid}`);
+    const messagesColRef = () => collection(db, 'artifacts', appId, 'public', 'data', 'room_messages');
+    const goalsColRef = () => collection(db, 'artifacts', appId, 'public', 'data', 'room_goals');
+    const goalDocRef = (goalId) => doc(db, 'artifacts', appId, 'public', 'data', 'room_goals', goalId);
 
     // -------------------- Theme Management (Light / Dark) --------------------
     function applyTheme(dark) {
@@ -639,6 +774,11 @@
       document.querySelectorAll('.theme-label').forEach((el) => {
         el.textContent = dark ? 'الوضع الفاتح' : 'الوضع الغامق';
       });
+
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) {
+        themeMeta.setAttribute('content', dark ? '#0b1120' : '#f4f7fb');
+      }
     }
 
     function toggleTheme() {
@@ -730,12 +870,24 @@
       return `STU-${num}`;
     }
 
+    function updateUrlRoomParam(code) {
+      try {
+        const url = new URL(window.location.href);
+        if (code) {
+          url.searchParams.set('room', code);
+        } else {
+          url.searchParams.delete('room');
+        }
+        window.history.replaceState({}, '', url.toString());
+      } catch (e) {}
+    }
+
     function createNewRoom() {
       const name = document.getElementById('input-name').value.trim() || 'طالب مجتهد';
       const subject = getSelectedEntrySubject();
       state.roomCode = generateRoomCode();
       state.roomName = `غرفة ${name}`;
-      enterRoom(name, subject, false);
+      enterRoom(name, subject);
     }
 
     function joinExistingRoom() {
@@ -746,81 +898,29 @@
       }
       const name = document.getElementById('input-name').value.trim() || 'طالب مجتهد';
       const subject = getSelectedEntrySubject();
+      const preset = BATCH_ROOMS.find((r) => r.code === codeInput);
       state.roomCode = codeInput;
-      state.roomName = `غرفة ${codeInput}`;
-      enterRoom(name, subject, true);
+      state.roomName = preset ? preset.name : `غرفة ${codeInput}`;
+      enterRoom(name, subject);
     }
 
     function enterPresetRoom(code, roomName) {
-      const name = document.getElementById('input-name').value.trim() || 'أنت';
+      const name = document.getElementById('input-name').value.trim() || 'طالب مجتهد';
       const subject = getSelectedEntrySubject();
       state.roomCode = code;
       state.roomName = roomName;
-      enterRoom(name, subject, true);
+      enterRoom(name, subject);
     }
 
-    function enterRoom(myName, mySubject, withDemoBuddies) {
-      // Initialize current user
-      const me = {
-        id: state.meId,
-        name: myName,
-        avatar: state.selectedAvatar,
-        subject: mySubject,
-        status: 'studying', // 'studying' | 'break' | 'away'
-        studySeconds: 0,
-        isMe: true,
-      };
+    async function enterRoom(myName, mySubject) {
+      cleanupRoomListeners();
+      updateUrlRoomParam(state.roomCode);
 
-      state.members = [me];
-
-      if (withDemoBuddies) {
-        state.members.push(
-          {
-            id: 'bot-1',
-            name: 'عمر خالد',
-            avatar: '🦉',
-            subject: 'معادلات تفاضلية',
-            status: 'studying',
-            studySeconds: 4320, // 01:12:00
-            isMe: false,
-          },
-          {
-            id: 'bot-2',
-            name: 'مريم طارق',
-            avatar: '👩‍🎓',
-            subject: 'حسبان 3',
-            status: 'studying',
-            studySeconds: 7860, // 02:11:00
-            isMe: false,
-          },
-          {
-            id: 'bot-3',
-            name: 'يوسف سامي',
-            avatar: '🦊',
-            subject: 'جبر خطي',
-            status: 'break',
-            studySeconds: 2100, // 00:35:00
-            isMe: false,
-          }
-        );
-      }
-
-      // Initial Goals
-      state.goals = [
-        { id: 1, text: 'أخلص شابتر 1 معادلات تفاضلية', done: false, owner: myName },
-        { id: 2, text: 'حل امتحان السنة اللي فاتت', done: false, owner: myName },
-      ];
-
-      // Initial Welcome Message
-      state.messages = [
-        {
-          id: Date.now(),
-          sender: 'النظام 🤖',
-          text: `أهلاً بك يا ${myName} في ${state.roomName}! اضغط "ابدأ المذاكرة" عشان تبدأ الجلسة مع الدفعة.`,
-          time: getCurrentTimeStr(),
-          isSystem: true,
-        },
-      ];
+      state.inRoom = true;
+      state.myName = myName;
+      state.mySubject = mySubject;
+      state.myStatus = 'studying';
+      state.myStudySeconds = 0;
 
       // Update UI Header
       document.getElementById('room-title').textContent = state.roomName;
@@ -831,22 +931,259 @@
         quickSelect.value = baseSubject;
       }
 
-      // Switch screens
       document.getElementById('entry-screen').classList.add('hidden');
       document.getElementById('room-screen').classList.remove('hidden');
 
-      renderAll();
+      if (isCloudConnected && currentUser) {
+        await joinCloudRoom();
+      } else {
+        // Fallback local mode when keys aren't configured yet
+        state.members = [{
+          id: state.meId,
+          name: myName,
+          avatar: state.selectedAvatar,
+          subject: mySubject,
+          status: 'studying',
+          studySeconds: 0,
+          isMe: true,
+        }];
+        state.goals = [
+          { id: 'local-1', text: 'أخلص شابتر 1 معادلات تفاضلية', done: false, owner: myName },
+        ];
+        state.messages = [{
+          id: 'sys-1',
+          sender: 'النظام 🤖',
+          text: `أهلاً بك يا ${myName}! (أنت في الوضع التجريبي؛ أضف مفاتيح الربط في الكود عشان تشوف صحابك أونلاين).`,
+          time: getCurrentTimeStr(),
+          isSystem: true,
+        }];
+        renderAll();
+      }
+
       updateTimerDisplay();
       updateChatLockState();
       updateExamCountdown();
-      startDemoBuddySimulation(withDemoBuddies);
       showToast(`دخلت ${state.roomName} بنجاح! يلا نلم المنهج 💪📐`, 'success');
     }
 
-    function leaveRoom() {
-      stopTimer();
+    async function joinCloudRoom() {
+      if (!currentUser || !db) return;
+
+      // 1. Register myself in room_members
+      await syncMyMemberDoc();
+
+      // 2. Listen to Room Timer & Metadata
+      const unsubRoom = onSnapshot(
+        roomDocRef(state.roomCode),
+        async (snap) => {
+          if (!snap.exists()) {
+            await setDoc(roomDocRef(state.roomCode), {
+              roomCode: state.roomCode,
+              roomName: state.roomName,
+              phase: state.phase,
+              studyMinutes: state.studyMinutes,
+              breakMinutes: state.breakMinutes,
+              secondsLeft: state.studyMinutes * 60,
+              totalPhaseSeconds: state.studyMinutes * 60,
+              isRunning: false,
+              timerUpdatedAt: Date.now(),
+            });
+            return;
+          }
+          const data = snap.data();
+          if (data.roomName) {
+            state.roomName = data.roomName;
+            document.getElementById('room-title').textContent = data.roomName;
+          }
+          state.phase = data.phase || 'study';
+          state.studyMinutes = data.studyMinutes || 25;
+          state.breakMinutes = data.breakMinutes || 5;
+          state.totalPhaseSeconds = data.totalPhaseSeconds || state.studyMinutes * 60;
+          state.isRunning = !!data.isRunning;
+
+          if (state.isRunning && data.timerUpdatedAt) {
+            const elapsed = Math.floor((Date.now() - data.timerUpdatedAt) / 1000);
+            state.secondsLeft = Math.max(0, (data.secondsLeft ?? state.totalPhaseSeconds) - elapsed);
+            startLocalTick();
+          } else {
+            stopLocalTick();
+            state.secondsLeft = data.secondsLeft ?? state.totalPhaseSeconds;
+          }
+
+          if (state.myStatus !== 'away') {
+            const nextStatus = state.phase === 'study' ? 'studying' : 'break';
+            if (state.myStatus !== nextStatus) {
+              state.myStatus = nextStatus;
+              syncMyMemberDoc();
+            }
+          }
+
+          updateTimerDisplay();
+          updateChatLockState();
+        },
+        (err) => console.error('Room listener error:', err)
+      );
+
+      // 3. Listen to Room Members (RULE 2: simple collection query, filter/sort in JS)
+      const unsubMembers = onSnapshot(
+        membersColRef(),
+        (snap) => {
+          const now = Date.now();
+          const list = [];
+          snap.forEach((docSnap) => {
+            const d = docSnap.data();
+            if (d.roomCode === state.roomCode && (now - (d.lastActive || 0) < 120000 || d.userId === currentUser.uid)) {
+              list.push({
+                id: d.userId,
+                name: d.name || 'طالب',
+                avatar: d.avatar || '🧑‍💻',
+                subject: d.subject || 'مذاكرة',
+                status: d.status || 'studying',
+                studySeconds: d.studySeconds || 0,
+                isMe: d.userId === currentUser.uid,
+              });
+            }
+          });
+          state.members = list;
+          renderMembers();
+          renderLeaderboard();
+        },
+        (err) => console.error('Members listener error:', err)
+      );
+
+      // 4. Listen to Room Messages
+      const unsubMessages = onSnapshot(
+        messagesColRef(),
+        (snap) => {
+          const list = [];
+          snap.forEach((docSnap) => {
+            const d = docSnap.data();
+            if (d.roomCode === state.roomCode) {
+              list.push({
+                id: docSnap.id,
+                sender: d.sender || 'عضو',
+                text: d.text || '',
+                time: d.time || '',
+                isSystem: !!d.isSystem,
+                isMe: d.userId === currentUser.uid,
+                createdAt: d.createdAt || 0,
+              });
+            }
+          });
+          list.sort((a, b) => a.createdAt - b.createdAt);
+          state.messages = list.slice(-60);
+          renderMessages();
+        },
+        (err) => console.error('Messages listener error:', err)
+      );
+
+      // 5. Listen to Room Goals
+      const unsubGoals = onSnapshot(
+        goalsColRef(),
+        (snap) => {
+          const list = [];
+          snap.forEach((docSnap) => {
+            const d = docSnap.data();
+            if (d.roomCode === state.roomCode) {
+              list.push({
+                id: docSnap.id,
+                text: d.text || '',
+                done: !!d.done,
+                owner: d.owner || 'عضو',
+                createdAt: d.createdAt || 0,
+              });
+            }
+          });
+          list.sort((a, b) => b.createdAt - a.createdAt);
+          state.goals = list;
+          renderGoals();
+        },
+        (err) => console.error('Goals listener error:', err)
+      );
+
+      state.unsubscribers = [unsubRoom, unsubMembers, unsubMessages, unsubGoals];
+
+      // Heartbeat every 15s to keep online presence & sync studySeconds
+      state.heartbeatInterval = setInterval(() => {
+        if (state.inRoom && isCloudConnected && currentUser) {
+          syncMyMemberDoc();
+        }
+      }, 15000);
+
+      // Announce arrival
+      addSystemMessage(`👋 ${state.myName} دخل الغرفة! يلا نركز 💪`);
+    }
+
+    async function syncMyMemberDoc() {
+      if (!isCloudConnected || !currentUser || !db || !state.inRoom) return;
+      try {
+        await setDoc(
+          memberDocRef(state.roomCode, currentUser.uid),
+          {
+            roomCode: state.roomCode,
+            userId: currentUser.uid,
+            name: state.myName,
+            avatar: state.selectedAvatar,
+            subject: state.mySubject,
+            status: state.myStatus,
+            studySeconds: state.myStudySeconds,
+            lastActive: Date.now(),
+          },
+          { merge: true }
+        );
+      } catch (err) {
+        console.error('Sync member error:', err);
+      }
+    }
+
+    async function syncRoomTimerToCloud() {
+      if (!isCloudConnected || !currentUser || !db || !state.inRoom) return;
+      try {
+        await setDoc(
+          roomDocRef(state.roomCode),
+          {
+            roomCode: state.roomCode,
+            roomName: state.roomName,
+            phase: state.phase,
+            studyMinutes: state.studyMinutes,
+            breakMinutes: state.breakMinutes,
+            secondsLeft: state.secondsLeft,
+            totalPhaseSeconds: state.totalPhaseSeconds,
+            isRunning: state.isRunning,
+            timerUpdatedAt: Date.now(),
+          },
+          { merge: true }
+        );
+      } catch (err) {
+        console.error('Sync timer error:', err);
+      }
+    }
+
+    function cleanupRoomListeners() {
+      stopLocalTick();
+      if (state.heartbeatInterval) {
+        clearInterval(state.heartbeatInterval);
+        state.heartbeatInterval = null;
+      }
+      state.unsubscribers.forEach((unsub) => {
+        try { unsub(); } catch (e) {}
+      });
+      state.unsubscribers = [];
+    }
+
+    async function leaveRoom() {
+      const oldCode = state.roomCode;
+      state.inRoom = false;
+      cleanupRoomListeners();
       setAmbientSound('off');
-      if (state.botInterval) clearInterval(state.botInterval);
+      updateUrlRoomParam(null);
+
+      if (isCloudConnected && currentUser && db) {
+        try {
+          await deleteDoc(memberDocRef(oldCode, currentUser.uid));
+        } catch (e) {}
+      }
+
       document.getElementById('room-screen').classList.add('hidden');
       document.getElementById('entry-screen').classList.remove('hidden');
       showToast('خرجت من الغرفة. نشوفك في جلسة تانية! 👋');
@@ -908,72 +1245,64 @@
 
     function toggleTimer() {
       if (state.isRunning) {
-        stopTimer();
+        state.isRunning = false;
+        stopLocalTick();
       } else {
-        startTimer();
+        state.isRunning = true;
+        if (state.phase === 'study') {
+          const msg = TIMER_START_MESSAGES[Math.floor(Math.random() * TIMER_START_MESSAGES.length)];
+          showToast(msg, 'info');
+        }
+        startLocalTick();
       }
       updateTimerDisplay();
       updateChatLockState();
+      syncRoomTimerToCloud();
     }
 
-    function startTimer() {
-      if (state.isRunning) return;
-      state.isRunning = true;
-
-      if (state.phase === 'study') {
-        const msg = TIMER_START_MESSAGES[Math.floor(Math.random() * TIMER_START_MESSAGES.length)];
-        showToast(msg, 'info');
-      }
-
-      // Update my status based on phase
-      const me = state.members.find((m) => m.isMe);
-      if (me && me.status !== 'away') {
-        me.status = state.phase === 'study' ? 'studying' : 'break';
-      }
-
+    function startLocalTick() {
+      if (state.timerInterval) return;
       state.timerInterval = setInterval(() => {
         if (state.secondsLeft > 0) {
           state.secondsLeft--;
 
-          // Increment study time for studying members
-          if (state.phase === 'study') {
-            state.members.forEach((m) => {
-              if (m.status === 'studying') {
-                m.studySeconds++;
-              }
-            });
-            renderMembers();
-            renderLeaderboard();
+          if (state.phase === 'study' && state.myStatus === 'studying') {
+            state.myStudySeconds++;
+            const me = state.members.find((m) => m.isMe);
+            if (me) {
+              me.studySeconds = state.myStudySeconds;
+              renderMembers();
+              renderLeaderboard();
+            }
           }
 
           updateTimerDisplay();
         } else {
-          // Phase finished!
           playChimeSound();
           if (state.phase === 'study') {
             state.phase = 'break';
             state.secondsLeft = state.breakMinutes * 60;
             state.totalPhaseSeconds = state.breakMinutes * 60;
-            state.members.forEach((m) => (m.status = 'break'));
+            state.myStatus = 'break';
             showToast('عاش! وقت المذاكرة خلص، استمتعوا بالبريك والشات اتفتح ☕🎉', 'success');
             addSystemMessage('🎉 انتهت جلسة المذاكرة! وقت البريك بدأ والشات مفتوح الآن.');
           } else {
             state.phase = 'study';
             state.secondsLeft = state.studyMinutes * 60;
             state.totalPhaseSeconds = state.studyMinutes * 60;
-            state.members.forEach((m) => (m.status = 'studying'));
+            state.myStatus = 'studying';
             showToast('البريك خلص! يلا نرجع نركز تاني 💪📖', 'info');
             addSystemMessage('📖 انتهى البريك! بدأت جلسة مذاكرة جديدة.');
           }
-          renderMembers();
+          syncMyMemberDoc();
+          syncRoomTimerToCloud();
           updateTimerDisplay();
           updateChatLockState();
         }
       }, 1000);
     }
 
-    function stopTimer() {
-      state.isRunning = false;
+    function stopLocalTick() {
       if (state.timerInterval) {
         clearInterval(state.timerInterval);
         state.timerInterval = null;
@@ -981,37 +1310,42 @@
     }
 
     function resetTimer() {
-      stopTimer();
+      state.isRunning = false;
+      stopLocalTick();
       const mins = state.phase === 'study' ? state.studyMinutes : state.breakMinutes;
       state.secondsLeft = mins * 60;
       state.totalPhaseSeconds = mins * 60;
       updateTimerDisplay();
       updateChatLockState();
+      syncRoomTimerToCloud();
       showToast('تم إعادة ضبط التايمر 🔄');
     }
 
     function switchPhaseManually() {
-      stopTimer();
+      state.isRunning = false;
+      stopLocalTick();
       if (state.phase === 'study') {
         state.phase = 'break';
         state.secondsLeft = state.breakMinutes * 60;
         state.totalPhaseSeconds = state.breakMinutes * 60;
-        state.members.forEach((m) => (m.status = 'break'));
+        state.myStatus = 'break';
         showToast('تم التبديل لوضع البريك ☕');
       } else {
         state.phase = 'study';
         state.secondsLeft = state.studyMinutes * 60;
         state.totalPhaseSeconds = state.studyMinutes * 60;
-        state.members.forEach((m) => (m.status = 'studying'));
+        state.myStatus = 'studying';
         showToast('تم التبديل لوضع المذاكرة 📖');
       }
-      renderMembers();
+      syncMyMemberDoc();
+      syncRoomTimerToCloud();
       updateTimerDisplay();
       updateChatLockState();
     }
 
     function setTimerPreset(studyMin, breakMin, btnEl) {
-      stopTimer();
+      state.isRunning = false;
+      stopLocalTick();
       state.studyMinutes = studyMin;
       state.breakMinutes = breakMin;
       state.phase = 'study';
@@ -1027,23 +1361,29 @@
 
       updateTimerDisplay();
       updateChatLockState();
+      syncRoomTimerToCloud();
       showToast(`تم اختيار نظام ${studyMin} دقيقة مذاكرة / ${breakMin} بريك`);
     }
 
     // -------------------- Distraction Detector (Focus Mode) --------------------
     document.addEventListener('visibilitychange', () => {
-      const me = state.members.find((m) => m.isMe);
-      if (!me) return;
+      if (!state.inRoom) return;
 
       if (document.hidden && state.isRunning && state.phase === 'study') {
-        me.status = 'away';
+        state.myStatus = 'away';
+        const me = state.members.find((m) => m.isMe);
+        if (me) me.status = 'away';
         renderMembers();
-      } else if (!document.hidden && me.status === 'away') {
-        me.status = state.phase === 'study' ? 'studying' : 'break';
+        syncMyMemberDoc();
+      } else if (!document.hidden && state.myStatus === 'away') {
+        state.myStatus = state.phase === 'study' ? 'studying' : 'break';
+        const me = state.members.find((m) => m.isMe);
+        if (me) me.status = state.myStatus;
         renderMembers();
+        syncMyMemberDoc();
         const joke = DISTRACTION_JOKES[Math.floor(Math.random() * DISTRACTION_JOKES.length)];
         showToast(joke, 'warning');
-        addSystemMessage(`👀 ${me.name} سرح بره الصفحة ورجع تاني!`);
+        addSystemMessage(`👀 ${state.myName} سرح بره الصفحة ورجع تاني!`);
       }
     });
 
@@ -1061,13 +1401,14 @@
     function renderMembers() {
       const grid = document.getElementById('members-grid');
       const onlineCount = document.getElementById('online-count');
+      if (!grid || !onlineCount) return;
+
       onlineCount.textContent = `${state.members.length} متصلين الآن`;
 
       grid.innerHTML = state.members
-        .map(
-          (m) => {
-            const rank = getBatchRank(m.studySeconds);
-            return `
+        .map((m) => {
+          const rank = getBatchRank(m.studySeconds);
+          return `
         <div class="theme-surface border rounded-2xl p-4 flex items-center gap-3.5 transition ${
           m.isMe ? 'ring-2 ring-indigo-500/35' : ''
         }">
@@ -1089,8 +1430,7 @@
           </div>
         </div>
       `;
-          }
-        )
+        })
         .join('');
     }
 
@@ -1098,64 +1438,97 @@
       const select = document.getElementById('quick-subject-select');
       const val = select?.value;
       if (!val) return;
+      state.mySubject = val;
       const me = state.members.find((m) => m.isMe);
-      if (me) {
-        me.subject = val;
-        renderMembers();
-        renderLeaderboard();
-        showToast(`تمام! دلوقتي ظاهر للدفعة إنك بتذاكر: ${val} 📐`, 'success');
-      }
+      if (me) me.subject = val;
+      renderMembers();
+      renderLeaderboard();
+      syncMyMemberDoc();
+      showToast(`تمام! دلوقتي ظاهر للدفعة إنك بتذاكر: ${val} 📐`, 'success');
     }
 
     // -------------------- Sidebar Tabs --------------------
     function switchSidebarTab(tab) {
       document.querySelectorAll('.sidebar-panel').forEach((p) => p.classList.add('hidden'));
-      document.getElementById(`panel-${tab}`).classList.remove('hidden');
+      const panel = document.getElementById(`panel-${tab}`);
+      if (panel) panel.classList.remove('hidden');
 
       document.querySelectorAll('.sidebar-tab').forEach((btn) => {
         btn.className = 'sidebar-tab py-2 rounded-xl text-xs font-bold transition theme-muted';
       });
       const activeBtn = document.getElementById(`tab-${tab}`);
-      activeBtn.className = 'sidebar-tab py-2 rounded-xl text-xs font-bold transition bg-indigo-600 text-white shadow-sm';
+      if (activeBtn) {
+        activeBtn.className = 'sidebar-tab py-2 rounded-xl text-xs font-bold transition bg-indigo-600 text-white shadow-sm';
+      }
     }
 
-    // -------------------- Goals (To-Do List) --------------------
-    function addGoal(e) {
+    // -------------------- Goals (Shared Room To-Do List) --------------------
+    async function addGoal(e) {
       e.preventDefault();
       const input = document.getElementById('goal-input');
       const text = input.value.trim();
       if (!text) return;
-
-      const me = state.members.find((m) => m.isMe);
-      state.goals.unshift({
-        id: Date.now(),
-        text,
-        done: false,
-        owner: me ? me.name : 'أنت',
-      });
       input.value = '';
-      renderGoals();
+
+      if (isCloudConnected && currentUser && db) {
+        try {
+          await addDoc(goalsColRef(), {
+            roomCode: state.roomCode,
+            userId: currentUser.uid,
+            owner: state.myName,
+            text,
+            done: false,
+            createdAt: Date.now(),
+          });
+        } catch (err) {
+          console.error('Add goal error:', err);
+        }
+      } else {
+        state.goals.unshift({ id: 'local-' + Date.now(), text, done: false, owner: state.myName });
+        renderGoals();
+      }
     }
 
-    function toggleGoal(id) {
-      const goal = state.goals.find((g) => g.id === id);
+    async function toggleGoal(id) {
+      const goal = state.goals.find((g) => String(g.id) === String(id));
       if (!goal) return;
-      goal.done = !goal.done;
-      renderGoals();
-      if (goal.done) {
+      const nextDone = !goal.done;
+
+      if (isCloudConnected && currentUser && db) {
+        try {
+          await updateDoc(goalDocRef(String(id)), { done: nextDone });
+        } catch (err) {
+          console.error('Toggle goal error:', err);
+        }
+      } else {
+        goal.done = nextDone;
+        renderGoals();
+      }
+
+      if (nextDone) {
         showToast(`عاش يا ${goal.owner}! خلصت هدفك: "${goal.text}" 🔥`, 'success');
         triggerFloatingReaction('🎉');
         addSystemMessage(`🎯 ${goal.owner} أنجز هدفه: "${goal.text}" 🔥`);
       }
     }
 
-    function deleteGoal(id) {
-      state.goals = state.goals.filter((g) => g.id !== id);
-      renderGoals();
+    async function deleteGoal(id) {
+      if (isCloudConnected && currentUser && db) {
+        try {
+          await deleteDoc(goalDocRef(String(id)));
+        } catch (err) {
+          console.error('Delete goal error:', err);
+        }
+      } else {
+        state.goals = state.goals.filter((g) => String(g.id) !== String(id));
+        renderGoals();
+      }
     }
 
     function renderGoals() {
       const list = document.getElementById('goals-list');
+      if (!list) return;
+
       if (state.goals.length === 0) {
         list.innerHTML = `<div class="text-center py-10 text-xs theme-muted">مفيش أهداف لسه.. اكتب أول هدف ليك في القعدة دي 🎯</div>`;
         return;
@@ -1165,16 +1538,19 @@
         .map(
           (g) => `
         <div class="theme-surface border rounded-2xl p-3 flex items-center gap-2.5 transition ${g.done ? 'opacity-65' : ''}">
-          <button onclick="toggleGoal(${g.id})" type="button"
+          <button onclick="toggleGoal('${escapeHtml(String(g.id))}')" type="button"
             class="w-6 h-6 rounded-lg border flex items-center justify-center text-xs shrink-0 transition ${
               g.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'theme-card'
             }">
             ${g.done ? '✓' : ''}
           </button>
-          <span class="flex-1 text-xs font-semibold ${g.done ? 'line-through theme-muted' : ''}">
-            ${escapeHtml(g.text)}
-          </span>
-          <button onclick="deleteGoal(${g.id})" type="button" title="حذف"
+          <div class="flex-1 min-w-0">
+            <div class="text-xs font-semibold ${g.done ? 'line-through theme-muted' : ''}">
+              ${escapeHtml(g.text)}
+            </div>
+            <div class="text-[10px] theme-muted">${escapeHtml(g.owner)}</div>
+          </div>
+          <button onclick="deleteGoal('${escapeHtml(String(g.id))}')" type="button" title="حذف"
             class="text-rose-500/70 hover:text-rose-500 text-xs px-1.5">
             ✕
           </button>
@@ -1196,6 +1572,8 @@
       const btn = document.getElementById('chat-send-btn');
       const banner = document.getElementById('chat-lock-banner');
 
+      if (!input || !btn || !banner) return;
+
       input.disabled = isLocked;
       btn.disabled = isLocked;
       if (isLocked) {
@@ -1205,15 +1583,31 @@
       }
     }
 
-    function addSystemMessage(text) {
-      state.messages.push({
-        id: Date.now() + Math.random(),
-        sender: 'النظام',
+    async function pushMessage({ sender, text, isSystem = false }) {
+      const msgObj = {
+        roomCode: state.roomCode,
+        userId: currentUser ? currentUser.uid : state.meId,
+        sender,
         text,
         time: getCurrentTimeStr(),
-        isSystem: true,
-      });
-      renderMessages();
+        isSystem,
+        createdAt: Date.now(),
+      };
+
+      if (isCloudConnected && currentUser && db) {
+        try {
+          await addDoc(messagesColRef(), msgObj);
+        } catch (err) {
+          console.error('Send message error:', err);
+        }
+      } else {
+        state.messages.push({ ...msgObj, id: Date.now() + Math.random(), isMe: !isSystem });
+        renderMessages();
+      }
+    }
+
+    function addSystemMessage(text) {
+      pushMessage({ sender: 'النظام', text, isSystem: true });
     }
 
     function sendChatMessage(e) {
@@ -1223,43 +1617,19 @@
       const input = document.getElementById('chat-input');
       const text = input.value.trim();
       if (!text) return;
-
-      const me = state.members.find((m) => m.isMe);
-      state.messages.push({
-        id: Date.now(),
-        sender: me ? `${me.avatar} ${me.name}` : 'أنت',
-        text,
-        time: getCurrentTimeStr(),
-        isMe: true,
-      });
       input.value = '';
-      renderMessages();
+
+      pushMessage({ sender: `${state.selectedAvatar} ${state.myName}`, text, isSystem: false });
     }
 
     function sendReaction(emoji) {
       triggerFloatingReaction(emoji);
-      const me = state.members.find((m) => m.isMe);
-      state.messages.push({
-        id: Date.now(),
-        sender: me ? `${me.avatar} ${me.name}` : 'أنت',
-        text: `أرسل تشجيع ${emoji}`,
-        time: getCurrentTimeStr(),
-        isSystem: true,
-      });
-      renderMessages();
+      addSystemMessage(`${state.selectedAvatar} ${state.myName} أرسل تشجيع ${emoji}`);
     }
 
     function sendBatchMood(moodText) {
-      const me = state.members.find((m) => m.isMe);
-      const senderName = me ? `${me.avatar} ${me.name}` : 'أنت';
-      state.messages.push({
-        id: Date.now(),
-        sender: senderName,
-        text: moodText,
-        time: getCurrentTimeStr(),
-        isMe: true,
-      });
-      renderMessages();
+      const senderName = `${state.selectedAvatar} ${state.myName}`;
+      pushMessage({ sender: senderName, text: moodText, isSystem: false });
       showToast(`${senderName}: ${moodText}`);
     }
 
@@ -1281,6 +1651,8 @@
 
     function renderMessages() {
       const feed = document.getElementById('chat-messages');
+      if (!feed) return;
+
       feed.innerHTML = state.messages
         .map((msg) => {
           if (msg.isSystem) {
@@ -1313,14 +1685,15 @@
     // -------------------- Leaderboard --------------------
     function renderLeaderboard() {
       const list = document.getElementById('leaderboard-list');
+      if (!list) return;
+
       const sorted = [...state.members].sort((a, b) => b.studySeconds - a.studySeconds);
       const medals = ['🥇', '🥈', '🥉'];
 
       list.innerHTML = sorted
-        .map(
-          (m, idx) => {
-            const rank = getBatchRank(m.studySeconds);
-            return `
+        .map((m, idx) => {
+          const rank = getBatchRank(m.studySeconds);
+          return `
         <div class="theme-surface border rounded-2xl p-3 flex items-center justify-between gap-3 ${
           m.isMe ? 'ring-2 ring-indigo-500/35' : ''
         }">
@@ -1338,8 +1711,7 @@
           </span>
         </div>
       `;
-          }
-        )
+        })
         .join('');
     }
 
@@ -1429,37 +1801,6 @@
       renderLeaderboard();
     }
 
-    // -------------------- Demo Buddies Simulation --------------------
-    function startDemoBuddySimulation(enabled) {
-      if (state.botInterval) clearInterval(state.botInterval);
-      if (!enabled) return;
-
-      const cheers = ['عاش يا شباب كملوا 🔥', 'لسه شوية ونخلص الشابتر 💪', 'بالتوفيق للجميع 👏'];
-      state.botInterval = setInterval(() => {
-        const bots = state.members.filter((m) => !m.isMe);
-        if (bots.length === 0) return;
-
-        // Random bot action
-        const randomBot = bots[Math.floor(Math.random() * bots.length)];
-        const rand = Math.random();
-
-        if (rand < 0.35 && state.phase === 'study') {
-          randomBot.status = randomBot.status === 'studying' ? 'break' : 'studying';
-          renderMembers();
-        } else if (rand < 0.55) {
-          const msg = cheers[Math.floor(Math.random() * cheers.length)];
-          state.messages.push({
-            id: Date.now(),
-            sender: `${randomBot.avatar} ${randomBot.name}`,
-            text: msg,
-            time: getCurrentTimeStr(),
-            isMe: false,
-          });
-          renderMessages();
-        }
-      }, 18000);
-    }
-
     // -------------------- Web Audio API (Ambient Sounds & Chime) --------------------
     function getAudioContext() {
       if (!state.audioCtx) {
@@ -1477,7 +1818,6 @@
     function setAmbientSound(mode) {
       state.ambientMode = mode;
 
-      // Update UI buttons
       document.querySelectorAll('.sound-btn').forEach((btn) => {
         btn.className = 'sound-btn px-2.5 py-1 rounded-lg text-xs font-bold transition theme-muted hover:text-indigo-500';
       });
@@ -1486,7 +1826,6 @@
         activeBtn.className = 'sound-btn px-2.5 py-1 rounded-lg text-xs font-bold transition bg-indigo-600 text-white';
       }
 
-      // Stop previous sound
       if (state.ambientNode) {
         try {
           state.ambientNode.stop();
@@ -1501,7 +1840,6 @@
         const ctx = getAudioContext();
         if (!ctx) return;
 
-        // Generate soft filtered noise (Rain or Focus Brown Noise)
         const bufferSize = 2 * ctx.sampleRate;
         const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
         const output = noiseBuffer.getChannelData(0);
@@ -1510,12 +1848,10 @@
         for (let i = 0; i < bufferSize; i++) {
           const white = Math.random() * 2 - 1;
           if (mode === 'focus') {
-            // Warm brown noise for deep focus
             output[i] = (lastOut + 0.02 * white) / 1.02;
             lastOut = output[i];
             output[i] *= 2.5;
           } else {
-            // Soft pink-like rain noise
             output[i] = (lastOut + 0.08 * white) / 1.08;
             lastOut = output[i];
             output[i] *= 1.3;
@@ -1552,8 +1888,8 @@
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
-        osc.frequency.exponentialRampToValueAtTime(783.99, ctx.currentTime + 0.25); // G5
+        osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(783.99, ctx.currentTime + 0.25);
         gain.gain.setValueAtTime(0.15, ctx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.9);
         osc.connect(gain);
@@ -1565,9 +1901,16 @@
       }
     }
 
-    // -------------------- Copy Invite Link --------------------
+    // -------------------- Copy Live Vercel Invite Link --------------------
     function copyInviteLink() {
-      const inviteText = `تعالى ذاكر معايا في أوضة المذاكرة! كود الغرفة: ${state.roomCode}`;
+      const isHttp = window.location.protocol.startsWith('http');
+      const liveUrl = isHttp
+        ? `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(state.roomCode)}`
+        : '';
+      const inviteText = liveUrl
+        ? `تعالى ذاكر معايا في أوضة المذاكرة (${state.roomName}) 📐🔥\n${liveUrl}`
+        : `تعالى ذاكر معايا في أوضة المذاكرة! كود الغرفة: ${state.roomCode}`;
+
       const textarea = document.createElement('textarea');
       textarea.value = inviteText;
       textarea.style.position = 'fixed';
@@ -1576,7 +1919,7 @@
       textarea.select();
       try {
         document.execCommand('copy');
-        showToast(`تم نسخ كود الدعوة (${state.roomCode})! ابعته لصحابك 🔗`, 'success');
+        showToast(`تم نسخ رابط الدعوة (${state.roomCode})! ابعته على جروب الدفعة 🔗`, 'success');
       } catch (err) {
         showToast(`كود الغرفة هو: ${state.roomCode}`, 'info');
       }
@@ -1590,14 +1933,66 @@
       return div.innerHTML;
     }
 
+    // Expose functions to global window for inline HTML handlers
+    Object.assign(window, {
+      toggleTheme,
+      createNewRoom,
+      joinExistingRoom,
+      enterPresetRoom,
+      leaveRoom,
+      setAmbientSound,
+      copyInviteLink,
+      openScheduleModal,
+      closeScheduleModal,
+      setTimerPreset,
+      toggleTimer,
+      switchPhaseManually,
+      resetTimer,
+      updateMySubject,
+      switchSidebarTab,
+      addGoal,
+      toggleGoal,
+      deleteGoal,
+      sendReaction,
+      sendBatchMood,
+      triggerBreakJoke,
+      sendChatMessage,
+    });
+
+    // Clean up presence on tab close
+    window.addEventListener('beforeunload', () => {
+      if (state.inRoom && isCloudConnected && currentUser && db) {
+        deleteDoc(memberDocRef(state.roomCode, currentUser.uid)).catch(() => {});
+      }
+    });
+
     // -------------------- Boot --------------------
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       applyTheme(true);
       initAvatarPicker();
       populateSubjectSelects();
       initPresetRooms();
       updateExamCountdown();
       state.countdownInterval = setInterval(updateExamCountdown, 60000);
+
+      // Auto-detect ?room=CODE when opening a Vercel invite link
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const invitedRoom = params.get('room');
+        if (invitedRoom) {
+          const cleanCode = invitedRoom.trim().toUpperCase().slice(0, 10);
+          const roomInput = document.getElementById('input-room-code');
+          const banner = document.getElementById('invite-banner');
+          const bannerText = document.getElementById('invite-banner-text');
+          if (roomInput) roomInput.value = cleanCode;
+          if (banner && bannerText) {
+            bannerText.textContent = `🎉 تم دعوتك للانضمام لغرفة (${cleanCode})!`;
+            banner.classList.remove('hidden');
+          }
+        }
+      } catch (e) {}
+
+      await initCloudBackend();
     });
   </script>
 </body>
